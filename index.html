@@ -115,6 +115,8 @@ input,select{width:100%;min-height:50px;border:1px solid var(--line);border-radi
 .three{display:grid;grid-template-columns:1.6fr 1fr .8fr;gap:8px}
 .quick .btn{width:100%;margin-top:12px}
 .added{display:flex;align-items:center;gap:8px;margin-top:6px}.added span{flex:1;min-width:0;overflow-wrap:anywhere}
+.open{flex:none;align-self:center;margin-right:8px;min-height:44px;padding:0 11px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px var(--line);font-size:14px;font-weight:700;color:var(--cobalt)}
+.open.on{background:var(--cobalt);color:#fff;box-shadow:none}
 .price{flex:none;font-weight:600;white-space:nowrap}
 .total{background:var(--ink);color:#fff;border-radius:16px;padding:14px 18px;margin-top:18px;display:flex;justify-content:space-between;gap:10px;font-size:20px;font-weight:700}
 .total small{display:block;font-size:14px;font-weight:400;opacity:.8}
@@ -229,7 +231,7 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
       <span class="big">Indkøbsliste</span><small id="shopText"></small></button>
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 12</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 13</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -349,6 +351,14 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
   <div class="row"><button type="button" class="btn" data-close>Luk</button></div>
 </dialog>
 
+<dialog id="openDlg"><form method="dialog" id="openForm">
+  <h2 id="openTitle"></h2>
+  <label for="oDays">Holder sig så mange dage efter åbning</label><select id="oDays"></select>
+  <div id="oPart"><label for="oAmount">Hvor meget har I åbnet?</label><div class="amount"><input id="oAmount" inputmode="decimal" autocomplete="off"><select id="oUnit" aria-label="Enhed"></select></div></div>
+  <p id="oResult" aria-live="polite" style="margin-top:14px;font-weight:600"></p>
+  <div class="row"><button type="button" class="btn" id="oUndo">Ikke åbnet alligevel</button><button type="button" class="btn" data-close>Annuller</button><button class="btn pri">Gem</button></div>
+</form></dialog>
+
 <div id="dock" hidden></div>
 <div id="toast" hidden><span></span><button>Fortryd</button></div>
 
@@ -437,8 +447,9 @@ function render(){
         const[c,b]=card('item',i.id,'item',()=>openItem(i));
         b.append(el('div','name',i.name));
         if(amountText(i))b.append(el('div','meta',amountText(i)));
-        if(i.exp){const[k,t]=expiryText(i.exp);b.append(el('span','badge '+k,t))}
-        s.append(c);
+        if(i.exp){const[k,t]=expiryText(i.exp);b.append(el('span','badge '+k,(i.opened?'Åbnet · ':'')+t))}
+        const op=el('button','open'+(i.opened?' on':''),i.opened?'Åbnet ✓':'Åbnet');op.setAttribute('aria-label',(i.opened?'Ret åbning af ':'Marker som åbnet: ')+i.name);op.onclick=()=>openOpened(i);
+        c.append(op);s.append(c);
       });
       if(!list.length)s.append(el('p','empty','Tomt. Tryk + eller træk noget herover.'));
       return s;
@@ -536,6 +547,7 @@ $('#itemForm').onsubmit=e=>{
   const name=$('#iName').value.trim();if(!name){e.preventDefault();return}
   const n=num($('#iQty').value);
   const data={name,n,unit:$('#iUnit').value,qty:n==null?editing?.qty||'':'',exp:$('#iExp').value,zone:$('#iZone').value};
+  if(editing&&data.exp!==editing.exp){delete editing.opened;delete editing.origExp} /* ny dato tastet i hånden */
   editing?Object.assign(editing,data):state.items.push({id:uid(),...data});
   window.scanRemember?.(data);
   if(fromShop){state.shop=state.shop.filter(x=>x!==fromShop);fromShop=null}
@@ -544,6 +556,44 @@ $('#itemForm').onsubmit=e=>{
 $('#iDel').onclick=()=>{
   const item=editing;state.items=state.items.filter(i=>i!==item);$('#itemDlg').close();commit();
   toast(item.name+' fjernet',()=>{state.items.push(item);commit()});
+};
+
+/* Åbnede varer */
+let opening;
+for(let d=1;d<=30;d++)$('#oDays').append(new Option(d===1?'1 dag':d+' dage',d));
+const printed=i=>i.opened?i.origExp||'':i.exp||''; /* datoen på pakken */
+function openedDate(){
+  const after=iso(addDays(new Date(),+$('#oDays').value)),pack=printed(opening);
+  return pack&&pack<after?pack:after;
+}
+function showResult(){
+  const d=openedDate(),pack=printed(opening);
+  $('#oResult').textContent='Ny udløbsdato: '+parse(d).toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'})+(d===pack?' (datoen på pakken kommer først)':'');
+}
+function openOpened(i){
+  opening=i;$('#openTitle').textContent=i.name+' er åbnet';
+  $('#oDays').value=i.openDays||3;
+  const part=!i.opened&&i.n!=null;$('#oPart').hidden=!part;
+  if(part){
+    $('#oAmount').value=String(i.n).replace('.',',');
+    $('#oUnit').replaceChildren(...UNITS[i.unit].map(u=>new Option(u,u)));$('#oUnit').value=i.unit;
+  }
+  $('#oUndo').hidden=!i.opened;showResult();$('#openDlg').showModal();
+}
+$('#oDays').onchange=showResult;
+$('#openForm').onsubmit=()=>{
+  const i=opening,exp=openedDate(),days=+$('#oDays').value;
+  let target=i;
+  if(!$('#oPart').hidden){
+    const n=num($('#oAmount').value),used=n?convert(n,$('#oUnit').value,i.unit):0;
+    /* kun en del er åbnet: den bliver sin egen vare, resten beholder datoen */
+    if(used>0&&used<i.n){i.n=round(i.n-used);target={...i,id:uid(),n:used};state.items.push(target)}
+  }
+  const origExp=printed(target);
+  Object.assign(target,{opened:iso(new Date()),openDays:days,origExp,exp});commit();
+};
+$('#oUndo').onclick=()=>{
+  const i=opening;i.exp=i.origExp||'';delete i.opened;delete i.origExp;$('#openDlg').close();commit();
 };
 
 /* Madplan */
