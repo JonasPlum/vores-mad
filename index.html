@@ -231,7 +231,7 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
       <span class="big">Indkøbsliste</span><small id="shopText"></small></button>
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 13</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 14</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -448,7 +448,7 @@ function render(){
         b.append(el('div','name',i.name));
         if(amountText(i))b.append(el('div','meta',amountText(i)));
         if(i.exp){const[k,t]=expiryText(i.exp);b.append(el('span','badge '+k,(i.opened?'Åbnet · ':'')+t))}
-        const op=el('button','open'+(i.opened?' on':''),i.opened?'Åbnet ✓':'Åbnet');op.setAttribute('aria-label',(i.opened?'Ret åbning af ':'Marker som åbnet: ')+i.name);op.onclick=()=>openOpened(i);
+        const op=el('button','open'+(i.opened?' on':''),i.opened?'Åbnet ✓':'Åbn');op.setAttribute('aria-label',(i.opened?'Ret åbning af ':'Marker som åbnet: ')+i.name);op.onclick=()=>openOpened(i);
         c.append(op);s.append(c);
       });
       if(!list.length)s.append(el('p','empty','Tomt. Tryk + eller træk noget herover.'));
