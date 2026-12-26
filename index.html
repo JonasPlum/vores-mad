@@ -214,6 +214,8 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
 #scanNote{margin-top:10px;font-weight:600}
 #codeForm .btn{flex:none}
 </style>
+<link rel="stylesheet" href="themes.css">
+<script>try{const t=localStorage.getItem("voresmad-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 
@@ -222,16 +224,19 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
   <div class="tiles">
     <button class="tile t1" data-go="food">
       <svg class="art" viewBox="0 0 160 200" aria-hidden="true"><rect x="30" y="8" width="100" height="180" rx="18"/><path d="M30 76H130M48 36v22M48 96v34M46 188v8M114 188v8"/><circle class="pop" cx="100" cy="112" r="13"/><path d="M100 99q2-9 10-10"/></svg>
+      <svg class="glossy" viewBox="0 0 160 200" aria-hidden="true"><defs><linearGradient id="gf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eef4f8"/><stop offset="0.45" stop-color="#c3d0da"/><stop offset="1" stop-color="#8a9ba9"/></linearGradient><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8f56a"/><stop offset="1" stop-color="#3f9a1c"/></linearGradient></defs><rect x="30" y="8" width="100" height="180" rx="16" fill="url(#gf)" stroke="#f5fafd" stroke-width="2"/><path d="M31 76H129" stroke="#6f8494" stroke-width="3"/><path d="M31 79H129" stroke="#fff" stroke-width="1.5"/><rect x="42" y="30" width="8" height="40" rx="4" fill="#5d6f7d"/><rect x="42" y="86" width="8" height="52" rx="4" fill="#5d6f7d"/><path d="M98 106c8-8 24-3 22 13-2 14-12 24-22 17-10 7-20-3-22-17-2-16 14-21 22-13Z" fill="url(#ga)"/><path d="M98 106q0-10 8-14" stroke="#5a3b14" stroke-width="3" fill="none"/><path d="M99 96q-12-12-20 0q12 8 20 0Z" fill="#57b52c"/><ellipse cx="88" cy="115" rx="6" ry="4" fill="#fff" opacity=".7"/><path d="M36 22q0-9 10-9h40L46 180q-10 0-10-9Z" fill="#fff" opacity=".22"/><path d="M46 188v8M114 188v8" stroke="#4c5c69" stroke-width="9" stroke-linecap="round"/></svg>
       <span class="big">Madvarer</span><small id="soonText"></small></button>
     <button class="tile t2" data-go="plan">
       <svg class="art" viewBox="0 0 200 180" aria-hidden="true"><path d="M45 82H155V140q0 24-24 24H69q-24 0-24-24ZM45 96H24M155 96h21M38 82q10-24 62-24t62 24"/><circle class="pop" cx="100" cy="49" r="10"/><path d="M70 36q-9-9 0-18t0-16M132 36q-9-9 0-18t0-16"/></svg>
+      <svg class="glossy" viewBox="0 0 200 180" aria-hidden="true"><defs><linearGradient id="gp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#77828b"/><stop offset="0.25" stop-color="#f1f5f7"/><stop offset="0.55" stop-color="#9aa5ae"/><stop offset="0.8" stop-color="#dfe5e9"/><stop offset="1" stop-color="#5f6a73"/></linearGradient></defs><path d="M82 42q-14-13 0-27t2-20M112 42q-12-12 1-25t1-17" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/><path d="M48 98H20q-4 14 28 16M152 98h28q4 14-28 16" stroke="#c7d0d6" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M46 88H154V150q0 20-22 22H68q-22-2-22-22Z" fill="url(#gp)"/><ellipse cx="100" cy="86" rx="59" ry="9" fill="#e8edf0" stroke="#7d8890" stroke-width="2"/><path d="M48 84q8-28 52-28t52 28Z" fill="url(#gp)"/><rect x="86" y="44" width="28" height="13" rx="6" fill="#2a2f33"/><path d="M60 96v62" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/></svg>
       <span class="big">Madplanner</span><small id="todayText"></small></button>
     <button class="tile t3" data-go="shop">
       <svg class="art" viewBox="0 0 200 160" aria-hidden="true"><path d="M22 66H178L160 140q-3 12-16 12H56q-13 0-16-12ZM60 66l30-48M140 66l-30-48M70 90v38M100 90v38M130 90v38"/><circle class="pop" cx="152" cy="42" r="16"/></svg>
-      <span class="big">Indkøbsliste</span><small id="shopText"></small></button>
+      <svg class="glossy" viewBox="0 0 200 160" aria-hidden="true"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9bccb"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#c9761c"/></linearGradient></defs><path d="M64 64L96 16q6-7 12 0l30 48" stroke="#3a4652" stroke-width="9" fill="none" stroke-linejoin="round"/><g transform="rotate(32 144 46)"><rect x="130" y="0" width="28" height="88" rx="14" fill="url(#gl)"/><path d="M135 18l18 8M135 36l18 8M135 54l18 8" stroke="#ffe2a8" stroke-width="4" stroke-linecap="round"/></g><g fill="#4faf2f"><circle cx="46" cy="60" r="16"/><circle cx="64" cy="48" r="18"/><circle cx="82" cy="60" r="15"/></g><circle cx="110" cy="60" r="22" fill="#e03a2a"/><ellipse cx="102" cy="52" rx="7" ry="5" fill="#fff" opacity=".5"/><path d="M110 40l-9-5h9l2-8 3 9 9-1-7 6Z" fill="#2f8a2a"/><path d="M20 66H180L164 140q-3 12-16 12H52q-13 0-16-12Z" fill="url(#gb)"/><rect x="14" y="62" width="172" height="14" rx="7" fill="#fff" stroke="#9fb2c2"/><path d="M50 90l6 46M74 90l3 46M100 90v46M126 90l-3 46M150 90l-6 46" stroke="#5c7386" stroke-width="9" stroke-linecap="round"/></svg><span class="txtcol"><span class="big">Indkøbsliste</span><small id="shopText"></small></span></button>
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 14</span></div>
+  <button class="btn" id="themeBtn">Vælg tema</button>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 15</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -358,6 +363,13 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
   <p id="oResult" aria-live="polite" style="margin-top:14px;font-weight:600"></p>
   <div class="row"><button type="button" class="btn" id="oUndo">Ikke åbnet alligevel</button><button type="button" class="btn" data-close>Annuller</button><button class="btn pri">Gem</button></div>
 </form></dialog>
+
+<dialog id="themeDlg">
+  <h2>Vælg tema</h2>
+  <p>Gælder kun denne enhed.</p>
+  <div class="themes" id="themes"></div>
+  <div class="row"><button type="button" class="btn pri" data-close>Færdig</button></div>
+</dialog>
 
 <div id="dock" hidden></div>
 <div id="toast" hidden><span></span><button>Fortryd</button></div>
@@ -803,6 +815,7 @@ navigator.storage?.persist?.();
 render();
 </script>
 <script src="firebase-config.js"></script>
+<script src="themes.js"></script>
 <script src="scan.js"></script>
 <script src="sync.js"></script>
 </body>
