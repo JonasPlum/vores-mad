@@ -206,6 +206,11 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
  .three{grid-template-columns:1fr 1fr}.foot{flex-wrap:wrap;gap:4px}
  header{gap:8px}header .btn{padding:0 14px}.tile .art{width:36%;top:24px;max-height:52%}.tile.t3 .art{width:100px;top:50%;max-height:80%}
 }
+.cam{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-top:6px}
+.cam video{width:100%;height:100%;object-fit:cover}
+.cam::after{content:"";position:absolute;left:8%;right:8%;top:28%;bottom:28%;border:3px solid var(--butter);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
+#scanNote{margin-top:10px;font-weight:600}
+#codeForm .btn{flex:none}
 </style>
 </head>
 <body>
@@ -224,11 +229,11 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
       <span class="big">Indkøbsliste</span><small id="shopText"></small></button>
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 11</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 12</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
-  <header><button class="btn" data-go="home">‹ Menu</button><h1>Madvarer</h1></header>
+  <header><button class="btn" data-go="home">‹ Menu</button><h1>Madvarer</h1><button class="btn pri" id="scanBtn">Scan vare</button></header>
   <div class="zones" id="zones"></div>
 </main>
 
@@ -274,10 +279,12 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
 
 <dialog id="itemDlg"><form method="dialog" id="itemForm">
   <h2 id="itemTitle"></h2>
+  <p id="iHint" class="meta" hidden></p>
   <label for="iName">Madvare</label><input id="iName" required autocomplete="off" placeholder="Fx mælk">
   <label for="iQty">Mængde</label><div class="amount"><input id="iQty" inputmode="decimal" autocomplete="off" placeholder="Fx 2"><select id="iUnit" aria-label="Enhed"></select></div>
   <label for="iZone">Placering</label><select id="iZone"></select>
   <label for="iExp">Udløbsdato (valgfri)</label><input id="iExp" type="date">
+  <button type="button" class="btn" id="iNext" style="width:100%;margin-top:16px" hidden>Gem og scan næste</button>
   <div class="row">
     <button type="button" class="btn danger" id="iDel">Brugt op / slet</button>
     <button type="button" class="btn" data-close>Annuller</button>
@@ -333,6 +340,15 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
   <div class="row"><button type="button" class="btn" data-close>Luk</button></div>
 </dialog>
 
+<dialog id="scanDlg">
+  <h2>Scan stregkode</h2>
+  <div class="cam"><video id="video" playsinline muted autoplay></video></div>
+  <p id="scanNote" aria-live="polite"></p>
+  <form id="codeForm"><label for="code">Eller skriv tallet under stregkoden</label>
+    <div class="amount"><input id="code" inputmode="numeric" autocomplete="off"><button class="btn">Slå op</button></div></form>
+  <div class="row"><button type="button" class="btn" data-close>Luk</button></div>
+</dialog>
+
 <div id="dock" hidden></div>
 <div id="toast" hidden><span></span><button>Fortryd</button></div>
 
@@ -376,7 +392,7 @@ function amountInputs(value,unit,itemUnit,label){
 /* Hvad retten er planlagt til at bruge, hvis enheden stadig passer til varen */
 const planned=(dish,i)=>{const a=dish?.amounts?.[i.id];return a&&i.n!=null&&UNITS[i.unit].includes(a.unit)?a:null};
 
-let state={items:[],plan:{},shop:[],history:[],weeks:1};
+let state={items:[],plan:{},shop:[],history:[],codes:{},weeks:1};
 try{Object.assign(state,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 upgrade();
 delete state.history;
@@ -512,7 +528,7 @@ $('#lineForm').onsubmit=e=>{
 ZONES.forEach(([v,l])=>$('#iZone').append(new Option(l,v)));
 Object.keys(UNITS).forEach(u=>$('#iUnit').append(new Option(u,u)));
 function openItem(item,zone){
-  fromShop=null;editing=item;$('#itemTitle').textContent=item?'Ret madvare':'Ny madvare';
+  window.scanReset?.();fromShop=null;editing=item;$('#itemTitle').textContent=item?'Ret madvare':'Ny madvare';
   $('#iName').value=item?.name||'';$('#iQty').value=item?.n!=null?String(item.n).replace('.',','):'';$('#iUnit').value=item?.unit||'stk';$('#iExp').value=item?.exp||'';
   $('#iZone').value=item?.zone||zone;$('#iDel').hidden=!item;$('#itemDlg').showModal();
 }
@@ -521,6 +537,7 @@ $('#itemForm').onsubmit=e=>{
   const n=num($('#iQty').value);
   const data={name,n,unit:$('#iUnit').value,qty:n==null?editing?.qty||'':'',exp:$('#iExp').value,zone:$('#iZone').value};
   editing?Object.assign(editing,data):state.items.push({id:uid(),...data});
+  window.scanRemember?.(data);
   if(fromShop){state.shop=state.shop.filter(x=>x!==fromShop);fromShop=null}
   commit();
 };
@@ -722,7 +739,7 @@ $('#file').onchange=async e=>{
     const d=JSON.parse(await f.text());
     if(!Array.isArray(d.items)||typeof d.plan!=='object'||!d.plan)throw 0;
     if(!confirm('Erstat alt indhold med kopien?'))return;
-    state={weeks:1,shop:[],history:[],...d};upgrade();commit();$('#backupDlg').close();
+    state={weeks:1,shop:[],history:[],codes:{},...d};upgrade();commit();$('#backupDlg').close();
   }catch(err){alert('Filen kunne ikke læses som en sikkerhedskopi.')}
 };
 
@@ -736,6 +753,7 @@ navigator.storage?.persist?.();
 render();
 </script>
 <script src="firebase-config.js"></script>
+<script src="scan.js"></script>
 <script src="sync.js"></script>
 </body>
 </html>

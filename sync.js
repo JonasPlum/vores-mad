@@ -11,6 +11,7 @@ function flatten(){
   state.items.forEach(v=>out.set('item_'+v.id,{t:'item',v}));
   state.shop.forEach(v=>out.set('shop_'+v.id,{t:'shop',v}));
   Object.entries(state.plan).forEach(([day,list])=>list.forEach(v=>out.set('dish_'+v.id,{t:'dish',day,v})));
+  Object.entries(state.codes||{}).forEach(([c,v])=>out.set('code_'+c,{t:'code',v:{id:c,...v}}));
   return out;
 }
 const remember=()=>localStorage.setItem(SYNCED,JSON.stringify([...synced]));
@@ -29,6 +30,7 @@ function push(){
 const replace=(target,src)=>{Object.keys(target).forEach(k=>delete target[k]);return Object.assign(target,src)};
 function upsert(rec){
   const id=rec.v.id;
+  if(rec.t==='code'){const{id:c,...v}=rec.v;(state.codes||={})[c]=v;return}
   if(rec.t!=='dish'){
     const list=rec.t==='item'?state.items:state.shop,old=list.find(x=>x.id===id);
     if(old)replace(old,rec.v);else{list.push(rec.v);list.sort((a,b)=>a.id.localeCompare(b.id))}
@@ -44,7 +46,8 @@ function upsert(rec){
 }
 function remove(key){
   const[t,id]=key.split('_');
-  if(t==='item')state.items=state.items.filter(x=>x.id!==id);
+  if(t==='code')delete state.codes?.[id];
+  else if(t==='item')state.items=state.items.filter(x=>x.id!==id);
   else if(t==='shop')state.shop=state.shop.filter(x=>x.id!==id);
   else Object.keys(state.plan).forEach(d=>{state.plan[d]=state.plan[d].filter(x=>x.id!==id)});
 }
