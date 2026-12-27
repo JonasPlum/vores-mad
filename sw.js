@@ -1,6 +1,6 @@
 // Henter altid nyeste version, når der er net - ellers den gemte kopi.
-const CACHE='voresmad-v6';
-const FILES=['./','index.html','logo.png','sync.js','themes.js','themes.css','scan.js','zxing.js','firebase-config.js','manifest.webmanifest','apple-touch-icon.png','icon-512.png'];
+const CACHE='voresmad-v7';
+const FILES=['./','index.html','logo.png','sync.js','themes.js','themes.css','scan.js','zxing.js','firebase-config.js','manifest.webmanifest','icon-v2-180.png','icon-v2-512.png','icon-v2-maskable.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
