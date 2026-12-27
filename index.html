@@ -243,6 +243,8 @@ header>h1+.btn{grid-column:3;grid-row:1;justify-self:end}
 .hearts{margin-top:4px;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700;background:#fde1dc;color:#9d2415}
 .hearts.match{background:#bd2f1d;color:#fff}
 .wide{width:100%;margin-top:12px}
+.ingHead{display:flex;justify-content:space-between;align-items:center;margin-top:20px}.ingHead h3{margin:0}
+textarea{width:100%;font:inherit;line-height:1.6;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;resize:vertical;-webkit-user-select:text;user-select:text}
 dialog h3{margin:20px 0 6px;font-size:18px}
 .votes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .votes .btn[aria-pressed=true]{background:#14684f;color:#fff}
@@ -276,11 +278,11 @@ dialog h3{margin:20px 0 6px;font-size:18px}
     <button class="tile t4" data-go="bank">
       <svg class="art" viewBox="0 0 200 160" aria-hidden="true"><path d="M100 40Q66 18 18 30V134Q66 122 100 144Q134 122 182 134V30Q134 18 100 40ZM100 40V144"/><path d="M46 52v22q0 10 12 10t12-10V52M58 52v60"/><ellipse cx="142" cy="66" rx="13" ry="17"/><path d="M142 83v30"/><path class="pop" d="M100 26C88 18 84 6 92 3q5-1 8 5q3-6 8-5c8 3 4 15-8 23Z"/></svg>
       <svg class="glossy" viewBox="0 0 200 160" aria-hidden="true"><path d="M100 46Q64 22 12 34V146Q64 134 100 156Q136 134 188 146V34Q136 22 100 46Z" fill="#c9433a"/><path d="M100 40Q68 18 22 28V134Q68 124 100 146Z" fill="#fff"/><path d="M100 40Q132 18 178 28V134Q132 124 100 146Z" fill="#eef3f7"/><path d="M100 40V146" stroke="#b5c3cf" stroke-width="3"/><g stroke="#5c7386" stroke-width="6" fill="none" stroke-linecap="round"><path d="M46 50v22q0 11 13 11t13-11V50M59 50v66"/><path d="M141 84v32"/></g><ellipse cx="141" cy="66" rx="13" ry="18" fill="#5c7386"/><path d="M100 30C84 20 80 4 90 2q7-1 10 7q3-8 10-7c10 2 6 18-10 28Z" fill="#ffd24a" stroke="#fff" stroke-width="3"/></svg>
-      <span class="txtcol"><span class="big">Retbank</span><small id="bankText"></small></span></button>
+      <span class="txtcol"><span class="big">Retter</span><small id="bankText"></small></span></button>
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 20</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 21</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -316,7 +318,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 </main>
 
 <main id="bank" class="screen" hidden>
-  <header><button class="btn" data-go="home">‹ Menu</button><h1>Retbank</h1><button class="btn pri" id="newRecipe">+ Ny ret</button></header>
+  <header><button class="btn" data-go="home">‹ Menu</button><h1>Retter</h1><button class="btn pri" id="newRecipe">+ Ny ret</button></header>
   <div class="bankbar">
     <input id="bankSearch" type="search" autocomplete="off" placeholder="Søg ret eller ingrediens" aria-label="Søg">
     <span class="drop"><select id="bankFilter" aria-label="Vis"></select></span>
@@ -335,9 +337,11 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <div id="nameBox"><form id="nameForm"><label for="myName">Skriv dit navn, så jeres stemmer kan holdes adskilt</label><div class="amount"><input id="myName" autocomplete="off" maxlength="20"><button class="btn">Gem</button></div></form></div>
   <div id="voteBox" class="votes"><button type="button" class="btn" id="voteYes">♥ Ja tak</button><button type="button" class="btn" id="voteNo">Nej tak</button></div>
   <p class="meta" id="voteList" aria-live="polite"></p>
-  <h3>Ingredienser</h3>
-  <div id="ingList"></div>
-  <button type="button" class="btn wide" id="buyBtn"></button>
+  <div class="ingHead"><h3>Ingredienser</h3><button type="button" class="btn" id="editIng">✎ Ret</button></div>
+  <div id="ingView"><div id="ingList"></div>
+  <button type="button" class="btn wide" id="buyBtn"></button></div>
+  <div id="ingEdit" hidden><label for="ingText">Én ingrediens pr. linje</label><textarea id="ingText" rows="9" autocomplete="off"></textarea>
+    <div class="row"><button type="button" class="btn" id="ingCancel">Annuller</button><button type="button" class="btn pri" id="ingSave">Gem listen</button></div></div>
   <div class="row"><button type="button" class="btn danger" id="rDel">Slet ret</button><button type="button" class="btn" data-close style="margin-left:auto">Luk</button></div>
 </dialog>
 

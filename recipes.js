@@ -1,14 +1,16 @@
-/* Retbank, lykkehjul og stemmer. Egne retter og stemmer gemmes i state.codes (r-... og v-...),
+/* Retter, lykkehjul og stemmer. Egne retter (r-), stemmer (v-), slettede (x-) og rettede ingredienser (e-) gemmes i state.codes,
    så de deles mellem enhederne på samme måde som stregkoder. */
 (()=>{
 const TAGS={h:'Hurtig',k:'Kylling',o:'Okse',s:'Svin',f:'Fisk',v:'Vegetar',p:'Pasta',u:'Suppe',g:'Gryde & fad',w:'Weekend'};
 const ME='voresmad-me';
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9æøå]+/g,'-').replace(/^-|-$/g,'');
 const me=()=>{try{return localStorage.getItem(ME)||''}catch(e){return ''}};
-const all=()=>[
+const all=(deleted=false)=>[
   ...Object.entries(state.codes).filter(([k])=>k.startsWith('r-')).map(([k,r])=>({id:k,name:r.name,tags:r.tags,ing:r.ing,own:true})),
   ...window.RECIPES.map(([name,tags,ing])=>({id:slug(name),name,tags,ing:ing.split(',')}))
-].sort((a,b)=>a.name.localeCompare(b.name,'da'));
+].map(r=>({...r,ing:state.codes['e-'+r.id]?.ing||r.ing}))
+  .filter(r=>!!state.codes['x-'+r.id]===deleted)
+  .sort((a,b)=>a.name.localeCompare(b.name,'da'));
 const votes=()=>{const m={};Object.entries(state.codes).forEach(([k,x])=>{if(k.startsWith('v-'))(m[x.r]||=[]).push(x)});return m};
 const yes=(v,id)=>(v[id]||[]).filter(x=>x.v==='yes');
 const isMatch=(v,id)=>yes(v,id).length>=2;
@@ -21,13 +23,13 @@ const BASIC=['peber','sukker','mel','smør','karry','paprika','oregano','bouillo
 
 const passes=(r,f,v)=>!f||(f==='own'?r.own:f==='match'?isMatch(v,r.id):f==='mine'?yes(v,r.id).some(x=>x.who===me()):r.tags.includes(f));
 let filter='',query='';
-const shown=()=>{const v=votes(),q=query.trim().toLowerCase();return all().filter(r=>passes(r,filter,v)&&(!q||r.name.toLowerCase().includes(q)||r.ing.some(i=>i.includes(q))))};
+const shown=()=>{const v=votes(),q=query.trim().toLowerCase();return all(filter==='hidden').filter(r=>passes(r,filter==='hidden'?'':filter,v)&&(!q||r.name.toLowerCase().includes(q)||r.ing.some(i=>i.includes(q))))};
 
-window.bankSummary=()=>{const v=votes(),m=all().filter(r=>isMatch(v,r.id)).length;return m?`${m} ${m===1?'match':'matches'}`:`${all().length} retter`};
+window.bankSummary=()=>{const v=votes(),m=all().filter(r=>isMatch(v,r.id)).length;return m?`${m} ${m===1?'match':'matches'}`:`${all().length} i alt`};
 window.renderBank=()=>{
   const v=votes(),list=shown();
   $('#bankCount').textContent=`${list.length} ${list.length===1?'ret':'retter'}`;
-  $('#spinBtn').disabled=list.length<2;
+  $('#spinBtn').disabled=list.length<2||filter==='hidden';
   $('#bankList').replaceChildren(...list.map(r=>{
     const b=el('button','dishcard'),y=yes(v,r.id);b.type='button';
     b.append(el('b',null,r.name),el('small',null,[...r.tags].map(t=>TAGS[t]).join(', ')));
@@ -36,7 +38,7 @@ window.renderBank=()=>{
     if(y.length)b.append(el('span','hearts'+(y.length>1?' match':''),(y.length>1?'♥♥ ':'♥ ')+y.map(x=>x.who).join(' og ')));
     b.onclick=()=>openRecipe(r);return b;
   }));
-  if(!list.length)$('#bankList').append(el('p','empty',filter==='match'?'Ingen matches endnu. I får et match, når I begge siger ja til samme ret.':'Ingen retter passer. Vælg en anden kategori.'));
+  if(!list.length)$('#bankList').append(el('p','empty',filter==='match'?'Ingen matches endnu. I får et match, når I begge siger ja til samme ret.':filter==='hidden'?'I har ikke slettet nogen retter.':'Ingen retter passer. Vælg en anden kategori.'));
 };
 
 /* En ret */
@@ -65,7 +67,7 @@ function drawIngredients(){
 function countBuy(){const n=$('#ingList').querySelectorAll('input:checked').length;$('#buyBtn').disabled=!n;$('#buyBtn').textContent=n?`Skriv ${n} på indkøbslisten`:'Intet valgt til indkøb'}
 function openRecipe(r){
   current=r;$('#rTitle').textContent=r.name;$('#rTags').textContent=[...r.tags].map(t=>TAGS[t]).join(', ');
-  $('#rDel').hidden=!r.own;
+  $('#rDel').textContent=state.codes['x-'+r.id]?'Gendan ret':'Slet ret';closeEdit();
   const days=Array.from({length:28},(_,n)=>addDays(new Date(),n));
   $('#rDay').replaceChildren(...days.map((d,n)=>{
     const key=iso(d),taken=(state.plan[key]||[]).map(x=>x.name).join(', ');
@@ -88,9 +90,21 @@ $('#buyBtn').onclick=()=>{
 };
 $('#voteYes').onclick=()=>vote('yes');$('#voteNo').onclick=()=>vote('no');
 $('#nameForm').onsubmit=e=>{e.preventDefault();const n=$('#myName').value.trim();if(!n)return;try{localStorage.setItem(ME,n)}catch(err){}drawVotes()};
+/* Slettede retter skjules kun, så de altid kan hentes tilbage */
 $('#rDel').onclick=()=>{
-  const id=current.id,copy=state.codes[id];delete state.codes[id];$('#recipeDlg').close();commit();
-  toast(copy.name+' slettet',()=>{state.codes[id]=copy;commit()});
+  const key='x-'+current.id,name=current.name,was=!!state.codes[key];
+  const flip=hide=>{if(hide)state.codes[key]={r:key.slice(2)};else delete state.codes[key];commit()};
+  $('#recipeDlg').close();flip(!was);
+  toast(name+(was?' er gendannet':' slettet'),()=>flip(was));
+};
+
+/* Ret ingredienser */
+function closeEdit(){$('#ingEdit').hidden=true;$('#ingView').hidden=false}
+$('#editIng').onclick=()=>{$('#ingText').value=current.ing.join('\n');$('#ingView').hidden=true;$('#ingEdit').hidden=false;$('#ingText').focus()};
+$('#ingCancel').onclick=closeEdit;
+$('#ingSave').onclick=()=>{
+  const ing=[...new Set($('#ingText').value.split(/[,\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean))];
+  state.codes['e-'+current.id]={ing};current={...current,ing};commit();closeEdit();drawIngredients();
 };
 
 /* Egen ret */
@@ -134,7 +148,7 @@ $('#wheelGo').onclick=()=>{
 $('#wheelSee').onclick=()=>{$('#wheelDlg').close();openRecipe(winner)};
 $('#wheelDlg').addEventListener('close',()=>clearTimeout(spinning));
 
-$('#bankFilter').append(new Option('Alle retter',''),new Option('Vores matches','match'),new Option('Dem jeg har sagt ja til','mine'),new Option('Vores egne','own'),...Object.entries(TAGS).map(([k,t])=>new Option(t,k)));
+$('#bankFilter').append(new Option('Alle retter',''),new Option('Vores matches','match'),new Option('Dem jeg har sagt ja til','mine'),new Option('Vores egne','own'),new Option('Slettede retter','hidden'),...Object.entries(TAGS).map(([k,t])=>new Option(t,k)));
 $('#bankFilter').onchange=e=>{filter=e.target.value;renderBank()};
 $('#bankSearch').oninput=e=>{query=e.target.value;renderBank()};
 render();
