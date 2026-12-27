@@ -256,8 +256,12 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 #wheelResult{text-align:center;font-size:24px;font-weight:800;min-height:34px}
 /* Søgning, Køb igen og butikstilstand */
 #foodSearch{width:auto;flex:1 1 220px;max-width:340px;border-radius:999px;min-height:48px}
-.acts{flex:none;align-self:center;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 8px 8px 0}
-.acts .open{margin:0;min-height:40px}
+.more{flex:none;align-self:center;width:44px;height:44px;margin-right:8px;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center}
+.more::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.more[aria-expanded=true]::before{transform:translateY(2px) rotate(225deg)}
+.panel{width:100%}
+.acts{display:flex;gap:6px;padding:0 8px 8px}
+.acts .open{flex:1;margin:0;min-height:44px}
 .acts .again{color:var(--ink)}
 .acts .again:disabled{opacity:.6;box-shadow:none}
 #market{max-width:720px;margin:0 auto}
@@ -295,7 +299,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 25</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 26</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -534,6 +538,7 @@ const guessCat=name=>GUESS.find(([,r])=>r.test(name.toLowerCase()))?.[0]||'Andet
 const catOf=i=>i.cat||guessCat(i.name);
 const LEVELS=[['full','Fuld'],['half','Halv'],['low','Næsten tom']];
 let catShown='',catPicked=false;
+const expanded=new Set(); /* varer, hvor knapperne er foldet ud */
 /* Gamle mængder skrevet som tekst, fx "2 liter", laves om til tal og enhed */
 function upgrade(){
   state.items.forEach(i=>{
@@ -611,17 +616,22 @@ function render(){
       list.forEach(i=>{
         const c=el('div','item'),b=el('button','body');c.dataset.id=i.id;b.onclick=()=>openItem(i);c.append(b);
         b.append(el('div','name',i.name));
-        if(amountText(i))b.append(el('div','meta',amountText(i)));
+        const info=[amountText(i),i.opened&&'Åbnet, '+LEVELS.find(l=>l[0]===(i.level||'full'))[1].toLowerCase()].filter(Boolean).join(' · ');
+        if(info)b.append(el('div','meta',info));
         if(i.exp){const[k,t]=openedText(i.exp);b.append(el('span','badge '+k,t))}
+        const more=el('button','more'),panel=el('div','panel'),acts=el('div','acts'),isOpen=expanded.has(i.id);
+        more.setAttribute('aria-label','Vis valg for '+i.name);more.setAttribute('aria-expanded',isOpen);panel.hidden=!isOpen;
+        more.onclick=()=>{const show=!expanded.has(i.id);show?expanded.add(i.id):expanded.delete(i.id);panel.hidden=!show;more.setAttribute('aria-expanded',show)};
         const op=el('button','open'+(i.opened?' on':''),i.opened?'Åbnet ✓':'Åbn');op.setAttribute('aria-label',(i.opened?'Ret åbning af ':'Marker som åbnet: ')+i.name);op.onclick=()=>openOpened(i);
-        const acts=el('div','acts'),listed=onList(i.name),again=el('button','open again',listed?'På listen ✓':'Køb igen');
+        const listed=onList(i.name),again=el('button','open again',listed?'På listen ✓':'Køb igen');
         again.disabled=listed;again.setAttribute('aria-label',(listed?'Står allerede på indkøbslisten: ':'Køb igen: ')+i.name);again.onclick=()=>buyAgain(i);
-        acts.append(op,again);c.append(acts);
+        acts.append(op,again);panel.append(acts);
         if(i.opened){
           const lv=el('div','level');lv.setAttribute('role','group');lv.setAttribute('aria-label','Hvor fyldt er '+i.name);
           LEVELS.forEach(([v,t])=>{const x=el('button',v,t);x.setAttribute('aria-pressed',(i.level||'full')===v);x.onclick=()=>{i.level=v;commit()};lv.append(x)});
-          c.append(lv);
+          panel.append(lv);
         }
+        c.append(more,panel);
         s.append(c);
       });
       if(!list.length)s.append(el('p','empty','Tomt. Tryk + for at tilføje.'));
