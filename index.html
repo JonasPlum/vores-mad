@@ -254,6 +254,19 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 .wheel{display:block;width:100%;max-width:400px;margin:8px auto}
 #wheelTurn{transform-origin:0 0}
 #wheelResult{text-align:center;font-size:24px;font-weight:800;min-height:34px}
+/* Søgning, Køb igen og butikstilstand */
+#foodSearch{width:auto;flex:1 1 220px;max-width:340px;border-radius:999px;min-height:48px}
+.acts{flex:none;align-self:center;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 8px 8px 0}
+.acts .open{margin:0;min-height:40px}
+.acts .again{color:var(--ink)}
+.acts .again:disabled{opacity:.6;box-shadow:none}
+#market{max-width:720px;margin:0 auto}
+#marketInfo{text-align:center;font-weight:700;margin-bottom:6px;color:var(--head-mute,var(--mute))}
+.buy{display:flex;align-items:center;gap:16px;width:100%;min-height:76px;padding:12px 16px;margin-bottom:10px;border-radius:20px;background:var(--card);color:var(--ink);text-align:left;box-shadow:0 10px 22px -18px rgba(22,34,59,.55)}
+.buy i{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid var(--green);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:24px;font-weight:800}
+.buy span{flex:1;min-width:0;font-size:22px;font-weight:700;overflow-wrap:anywhere}
+.buy b{flex:none;font-size:19px}
+.buy.got{opacity:.55}.buy.got i{background:var(--green);color:var(--card)}.buy.got span{text-decoration:line-through}
 </style>
 <link rel="stylesheet" href="themes.css">
 <script>try{const t=localStorage.getItem("voresmad-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -282,12 +295,12 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 24</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 25</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
   <header><button class="btn" data-go="home">‹ Menu</button><h1>Madvarer</h1><button class="btn pri" id="scanBtn">Scan vare</button></header>
-  <div class="toolbar"><span class="drop"><select id="catFilter" aria-label="Vis kategori"></select></span></div>
+  <div class="toolbar"><input id="foodSearch" type="search" autocomplete="off" placeholder="Søg i madvarer" aria-label="Søg i madvarer"><span class="drop"><select id="catFilter" aria-label="Vis kategori"></select></span></div>
   <div class="zones" id="zones"></div>
 </main>
 
@@ -304,6 +317,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 
 <main id="shop" class="screen" hidden>
   <header><button class="btn" data-go="home">‹ Menu</button><h1>Indkøbsliste</h1></header>
+  <div class="toolbar"><button class="btn pri" id="marketBtn">Start butikstilstand</button></div>
   <div class="shop">
     <form class="addline" id="shopForm">
       <div><label for="sName">Vare</label><input id="sName" required autocomplete="off" placeholder="Hvad mangler vi?"></div>
@@ -360,6 +374,13 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <button type="button" class="btn wide" id="wheelSee" hidden>Se retten</button>
   <div class="row"><button type="button" class="btn" data-close>Luk</button><button type="button" class="btn pri" id="wheelGo">Drej</button></div>
 </dialog>
+
+<main id="market" class="screen" hidden>
+  <header><button class="btn" data-go="shop">‹ Liste</button><h1>I butikken</h1></header>
+  <div class="toolbar"><span class="drop"><select id="marketStore" aria-label="Vælg butik"></select></span></div>
+  <p id="marketInfo" aria-live="polite"></p>
+  <div id="marketList"></div>
+</main>
 
 <dialog id="doneDlg"><form method="dialog" id="doneForm">
   <h2 id="doneTitle"></h2>
@@ -540,7 +561,7 @@ let view='home',offset=0,editing=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));window.pushSync?.()}catch(e){console.error(e);alert('Kunne ikke gemme. Er privat browsing slået til?')}}
 function commit(){save();render()}
 
-function go(v){view=v;$('#toast').hidden=true;['home','food','plan','shop','bank'].forEach(id=>$('#'+id).hidden=id!==v);if(v==='plan')offset=0;window.scrollTo(0,0);render()}
+function go(v){view=v;$('#toast').hidden=true;['home','food','plan','shop','bank','market'].forEach(id=>$('#'+id).hidden=id!==v);if(v==='plan')offset=0;if(v==='food')$('#foodSearch').value='';keepAwake();window.scrollTo(0,0);render()}
 
 function expiryText(s){
   const n=daysLeft(s),date=parse(s).toLocaleDateString('da-DK',{day:'numeric',month:'short',...(parse(s).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})});
@@ -580,8 +601,9 @@ function render(){
     const counts=CATS.map(c=>[c,state.items.filter(i=>catOf(i)===c).length]).filter(x=>x[1]);
     if(!counts.some(x=>x[0]===catShown))catShown='';
     $('#catFilter').replaceChildren(new Option('Alle kategorier',''),...counts.map(([c,n])=>new Option(`${c} (${n})`,c)));$('#catFilter').value=catShown;
-    const shown=state.items.filter(i=>!catShown||catOf(i)===catShown);
-    $('#zones').replaceChildren(...ZONES.filter(([z])=>!catShown||shown.some(i=>i.zone===z)).map(([z,label])=>{
+    const q=$('#foodSearch').value.trim().toLowerCase();
+    const shown=state.items.filter(i=>(!catShown||catOf(i)===catShown)&&i.name.toLowerCase().includes(q));
+    $('#zones').replaceChildren(...ZONES.filter(([z])=>!(catShown||q)||shown.some(i=>i.zone===z)).map(([z,label])=>{
       const s=el('section','zone');s.id='zone-'+z;
       const h=el('h2'),add=el('button','add','+');add.setAttribute('aria-label','Tilføj i '+label);add.onclick=()=>openItem(null,z);
       h.append(el('span',null,label),add);s.append(h);
@@ -592,7 +614,9 @@ function render(){
         if(amountText(i))b.append(el('div','meta',amountText(i)));
         if(i.exp){const[k,t]=openedText(i.exp);b.append(el('span','badge '+k,t))}
         const op=el('button','open'+(i.opened?' on':''),i.opened?'Åbnet ✓':'Åbn');op.setAttribute('aria-label',(i.opened?'Ret åbning af ':'Marker som åbnet: ')+i.name);op.onclick=()=>openOpened(i);
-        c.append(op);
+        const acts=el('div','acts'),listed=onList(i.name),again=el('button','open again',listed?'På listen ✓':'Køb igen');
+        again.disabled=listed;again.setAttribute('aria-label',(listed?'Står allerede på indkøbslisten: ':'Køb igen: ')+i.name);again.onclick=()=>buyAgain(i);
+        acts.append(op,again);c.append(acts);
         if(i.opened){
           const lv=el('div','level');lv.setAttribute('role','group');lv.setAttribute('aria-label','Hvor fyldt er '+i.name);
           LEVELS.forEach(([v,t])=>{const x=el('button',v,t);x.setAttribute('aria-pressed',(i.level||'full')===v);x.onclick=()=>{i.level=v;commit()};lv.append(x)});
@@ -603,6 +627,7 @@ function render(){
       if(!list.length)s.append(el('p','empty','Tomt. Tryk + for at tilføje.'));
       return s;
     }));
+    if(q&&!shown.length)$('#zones').append(el('p','empty','I har ikke noget, der hedder det.'));
   }
   if(view==='plan'){
     $('#weekCount').value=state.weeks;
@@ -626,7 +651,44 @@ function render(){
     }));
   }
   if(view==='shop')renderShop();
+  if(view==='market')renderMarket();
   if(view==='bank')window.renderBank?.();
+}
+
+const onList=name=>state.shop.some(x=>!x.got&&x.name.toLowerCase()===name.toLowerCase());
+/* Køb igen: samme butik og pris som sidst, hvis varen kom fra indkøbslisten */
+function buyAgain(i){
+  if(onList(i.name))return;
+  const x={id:uid(),name:i.name,store:i.store||'',price:i.price??null,count:1,got:false};state.shop.push(x);commit();
+  toast(i.name+' er på listen',()=>{state.shop=state.shop.filter(y=>y.id!==x.id);commit()});
+}
+
+/* Butikstilstand: store knapper, og skærmen holdes tændt */
+let wake=null;
+async function keepAwake(){
+  if(view==='market'){if(!wake||wake.released)try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
+  else{wake?.release().catch(()=>{});wake=null}
+}
+function renderMarket(){
+  const sel=$('#marketStore'),names=[...new Set(state.shop.map(x=>x.store).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'da'));
+  const chosen=names.includes(sel.value)?sel.value:'';
+  sel.replaceChildren(new Option('Alle butikker',''),...names.map(n=>new Option(n,n)));sel.value=chosen;
+  /* varer uden butik vises altid, så de ikke bliver glemt */
+  const list=state.shop.filter(x=>!chosen||x.store===chosen||!x.store),left=list.filter(x=>!x.got);
+  $('#marketInfo').textContent=!list.length?'':left.length?`${list.length-left.length} af ${list.length} i kurven${sum(left)?' · mangler ca. '+kr(sum(left)):''}`:'Alt er i kurven!';
+  const row=x=>{
+    const b=el('button','buy'+(x.got?' got':''));b.type='button';b.setAttribute('aria-pressed',!!x.got);
+    b.append(el('i',null,x.got?'✓':''),el('span',null,x.name),el('b',null,(x.count||1)+' stk.'));
+    b.onclick=()=>{x.got=!x.got;navigator.vibrate?.(30);commit()};return b;
+  };
+  const out=[];
+  [...new Set(left.map(x=>x.store||''))].sort((a,b)=>!a-!b||a.localeCompare(b,'da')).forEach(s=>{
+    if(!chosen)out.push(el('h2','group',s||'Uden butik'));
+    out.push(...left.filter(x=>(x.store||'')===s).map(row));
+  });
+  const got=list.filter(x=>x.got);if(got.length)out.push(el('h2','group','I kurven'),...got.map(row));
+  if(!list.length)out.push(el('p','empty','Listen er tom.'));
+  $('#marketList').replaceChildren(...out);
 }
 
 const kr=n=>n.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2})+' kr.';
@@ -701,7 +763,7 @@ $('#itemForm').onsubmit=e=>{
   if(editing&&data.exp!==editing.exp){delete editing.opened;delete editing.origExp;delete editing.level} /* ny dato tastet i hånden */
   editing?Object.assign(editing,data):state.items.push({id:uid(),...data});
   window.scanRemember?.(data);
-  if(fromShop){state.shop=state.shop.filter(x=>x!==fromShop);fromShop=null}
+  if(fromShop){const t=editing||state.items.at(-1);t.store=fromShop.store||'';t.price=fromShop.price??null;state.shop=state.shop.filter(x=>x!==fromShop);fromShop=null}
   commit();
 };
 $('#iDel').onclick=()=>{
@@ -859,6 +921,9 @@ $('#shopForm').onsubmit=e=>{
   state.shop.push({id:uid(),got:false,...d});
   $('#sName').value='';$('#sPrice').value='';$('#sCount').value=1;commit();$('#sName').focus();
 };
+$('#marketBtn').onclick=()=>go('market');
+$('#marketStore').onchange=render;
+$('#foodSearch').oninput=render;
 $('#clearGot').onclick=()=>{
   const got=state.shop.filter(x=>x.got);state.shop=state.shop.filter(x=>!x.got);commit();
   toast('Købte varer fjernet',()=>{state.shop.push(...got);commit()});
@@ -952,7 +1017,7 @@ document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);
   if(e.target.closest('[data-close]'))e.target.closest('dialog').close();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();keepAwake()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.();
 render();
