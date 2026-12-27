@@ -1,0 +1,141 @@
+/* Retbank, lykkehjul og stemmer. Egne retter og stemmer gemmes i state.codes (r-... og v-...),
+   så de deles mellem enhederne på samme måde som stregkoder. */
+(()=>{
+const TAGS={h:'Hurtig',k:'Kylling',o:'Okse',s:'Svin',f:'Fisk',v:'Vegetar',p:'Pasta',u:'Suppe',g:'Gryde & fad',w:'Weekend'};
+const ME='voresmad-me';
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9æøå]+/g,'-').replace(/^-|-$/g,'');
+const me=()=>{try{return localStorage.getItem(ME)||''}catch(e){return ''}};
+const all=()=>[
+  ...Object.entries(state.codes).filter(([k])=>k.startsWith('r-')).map(([k,r])=>({id:k,name:r.name,tags:r.tags,ing:r.ing,own:true})),
+  ...window.RECIPES.map(([name,tags,ing])=>({id:slug(name),name,tags,ing:ing.split(',')}))
+].sort((a,b)=>a.name.localeCompare(b.name,'da'));
+const votes=()=>{const m={};Object.entries(state.codes).forEach(([k,x])=>{if(k.startsWith('v-'))(m[x.r]||=[]).push(x)});return m};
+const yes=(v,id)=>(v[id]||[]).filter(x=>x.v==='yes');
+const isMatch=(v,id)=>yes(v,id).length>=2;
+
+/* Har vi ingrediensen? Hele ord, så "ris" ikke rammer "gris". */
+const SAME={gulerod:'gulerødder',kartoffel:'kartofler',tomater:'tomat',peberfrugter:'peberfrugt',porrer:'porre',letmælk:'mælk',minimælk:'mælk',sødmælk:'mælk',skummetmælk:'mælk'};
+const words=s=>' '+s.toLowerCase().split(/[^a-zæøå0-9]+/).filter(Boolean).map(w=>SAME[w]||w).join(' ')+' ';
+const have=ing=>state.items.find(i=>words(i.name).includes(words(ing)));
+const BASIC=['peber','sukker','mel','smør','karry','paprika','oregano','bouillon','kulør','olivenolie','kanel','muskatnød','spidskommen','timian'];
+
+const passes=(r,f,v)=>!f||(f==='own'?r.own:f==='match'?isMatch(v,r.id):f==='mine'?yes(v,r.id).some(x=>x.who===me()):r.tags.includes(f));
+let filter='',query='';
+const shown=()=>{const v=votes(),q=query.trim().toLowerCase();return all().filter(r=>passes(r,filter,v)&&(!q||r.name.toLowerCase().includes(q)||r.ing.some(i=>i.includes(q))))};
+
+window.bankSummary=()=>{const v=votes(),m=all().filter(r=>isMatch(v,r.id)).length;return m?`${m} ${m===1?'match':'matches'}`:`${all().length} retter`};
+window.renderBank=()=>{
+  const v=votes(),list=shown();
+  $('#bankCount').textContent=`${list.length} ${list.length===1?'ret':'retter'}`;
+  $('#spinBtn').disabled=list.length<2;
+  $('#bankList').replaceChildren(...list.map(r=>{
+    const b=el('button','dishcard'),y=yes(v,r.id);b.type='button';
+    b.append(el('b',null,r.name),el('small',null,[...r.tags].map(t=>TAGS[t]).join(', ')));
+    const got=r.ing.filter(have).length;
+    if(got)b.append(el('small','got-ing',`I har ${got} af ${r.ing.length} ingredienser`));
+    if(y.length)b.append(el('span','hearts'+(y.length>1?' match':''),(y.length>1?'♥♥ ':'♥ ')+y.map(x=>x.who).join(' og ')));
+    b.onclick=()=>openRecipe(r);return b;
+  }));
+  if(!list.length)$('#bankList').append(el('p','empty',filter==='match'?'Ingen matches endnu. I får et match, når I begge siger ja til samme ret.':'Ingen retter passer. Vælg en anden kategori.'));
+};
+
+/* En ret */
+let current;
+function drawVotes(){
+  const v=votes()[current.id]||[],name=me(),mine=v.find(x=>x.who===name)?.v;
+  $('#nameBox').hidden=!!name;$('#voteBox').hidden=!name;
+  $('#voteYes').setAttribute('aria-pressed',mine==='yes');$('#voteNo').setAttribute('aria-pressed',mine==='no');
+  $('#voteList').textContent=v.map(x=>`${x.who}: ${x.v==='yes'?'ja tak':'nej tak'}`).join(' · ')+(v.filter(x=>x.v==='yes').length>1?' – I har et match!':'');
+}
+function vote(val){
+  const key=`v-${current.id}-${slug(me())}`;
+  if(state.codes[key]?.v===val)delete state.codes[key];else state.codes[key]={r:current.id,who:me(),v:val};
+  commit();drawVotes();
+}
+function drawIngredients(){
+  const onList=n=>state.shop.some(x=>!x.got&&x.name.toLowerCase()===n.toLowerCase());
+  $('#ingList').replaceChildren(...current.ing.map(n=>{
+    const item=have(n),row=el('label','check ing'),c=el('input');c.type='checkbox';c.value=n;
+    c.checked=!item&&!BASIC.includes(n)&&!onList(n);c.disabled=!!item||onList(n);
+    row.append(c,el('span',null,n[0].toUpperCase()+n.slice(1)),el('small',null,item?'har I':onList(n)?'på listen':''));
+    c.onchange=countBuy;return row;
+  }));
+  countBuy();
+}
+function countBuy(){const n=$('#ingList').querySelectorAll('input:checked').length;$('#buyBtn').disabled=!n;$('#buyBtn').textContent=n?`Skriv ${n} på indkøbslisten`:'Intet valgt til indkøb'}
+function openRecipe(r){
+  current=r;$('#rTitle').textContent=r.name;$('#rTags').textContent=[...r.tags].map(t=>TAGS[t]).join(', ');
+  $('#rDel').hidden=!r.own;
+  const days=Array.from({length:28},(_,n)=>addDays(new Date(),n));
+  $('#rDay').replaceChildren(...days.map((d,n)=>{
+    const key=iso(d),taken=(state.plan[key]||[]).map(x=>x.name).join(', ');
+    return new Option((n===0?'I dag':n===1?'I morgen':d.toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short'}))+(taken?` (${taken})`:''),key);
+  }));
+  $('#rDay').value=iso(days.find(d=>!(state.plan[iso(d)]||[]).length)||days[0]);
+  drawVotes();drawIngredients();$('#recipeDlg').showModal();
+}
+$('#rAdd').onclick=()=>{
+  const day=$('#rDay').value,items=[...new Set(current.ing.map(have).filter(Boolean))];
+  /* mængden sættes til 0, så intet trækkes fra, før I selv skriver, hvad I har brugt */
+  const dish={id:uid(),name:current.name,auto:true,uses:items.map(i=>i.id),amounts:Object.fromEntries(items.filter(i=>i.n!=null).map(i=>[i.id,{n:0,unit:i.unit}]))};
+  (state.plan[day]||=[]).push(dish);commit();$('#recipeDlg').close();
+  toast(`${current.name} er lagt i madplanen`,()=>{state.plan[day]=state.plan[day].filter(d=>d.id!==dish.id);commit()});
+};
+$('#buyBtn').onclick=()=>{
+  const names=[...$('#ingList').querySelectorAll('input:checked')].map(c=>c.value);
+  names.forEach(n=>state.shop.push({id:uid(),name:n[0].toUpperCase()+n.slice(1),store:'',price:null,count:1,got:false}));
+  commit();drawIngredients();
+};
+$('#voteYes').onclick=()=>vote('yes');$('#voteNo').onclick=()=>vote('no');
+$('#nameForm').onsubmit=e=>{e.preventDefault();const n=$('#myName').value.trim();if(!n)return;try{localStorage.setItem(ME,n)}catch(err){}drawVotes()};
+$('#rDel').onclick=()=>{
+  const id=current.id,copy=state.codes[id];delete state.codes[id];$('#recipeDlg').close();commit();
+  toast(copy.name+' slettet',()=>{state.codes[id]=copy;commit()});
+};
+
+/* Egen ret */
+Object.entries(TAGS).forEach(([k,t])=>{const b=el('button',null,t);b.type='button';b.dataset.t=k;b.setAttribute('aria-pressed',false);b.onclick=()=>{const on=b.classList.toggle('on');b.setAttribute('aria-pressed',on)};$('#nTags').append(b)});
+$('#newRecipe').onclick=()=>{$('#newForm').reset();$('#nTags').querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});$('#newDlg').showModal()};
+$('#newForm').onsubmit=e=>{
+  const name=$('#nName').value.trim();if(!name){e.preventDefault();return}
+  const ing=$('#nIng').value.split(/[,\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean);
+  state.codes['r-'+uid()]={name,ing,tags:[...$('#nTags').querySelectorAll('.on')].map(b=>b.dataset.t).join('')};
+  filter='own';$('#bankFilter').value='own';query='';$('#bankSearch').value='';commit();
+};
+
+/* Lykkehjul */
+const COLORS=['#14684f','#e0492f','#2448b8','#b97f0a','#7a3e8e','#0f7c8c'];
+let choices=[],turn=0,spinning;
+function fill(){
+  const pool=shown();
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  choices=pool.slice(0,10);
+  const n=choices.length,step=360/n,pt=a=>`${(150*Math.sin(a*Math.PI/180)).toFixed(2)},${(-150*Math.cos(a*Math.PI/180)).toFixed(2)}`;
+  const ns='http://www.w3.org/2000/svg',make=(tag,attr,text)=>{const e=document.createElementNS(ns,tag);for(const k in attr)e.setAttribute(k,attr[k]);if(text)e.textContent=text;return e};
+  const g=$('#wheelTurn');g.replaceChildren();
+  choices.forEach((r,i)=>{
+    g.append(make('path',{d:`M0 0L${pt(i*step)}A150 150 0 ${step>180?1:0} 1 ${pt((i+1)*step)}Z`,fill:COLORS[(i===n-1&&i%6===0?3:i)%6],stroke:'#fff','stroke-width':2}));
+    const name=r.name.length>19?r.name.slice(0,18).trim()+'…':r.name;
+    g.append(make('text',{transform:`rotate(${(i+.5)*step-90})`,x:142,y:4,'text-anchor':'end',fill:'#fff','font-size':11,'font-weight':700},name));
+  });
+}
+function reset(){clearTimeout(spinning);turn=0;const g=$('#wheelTurn');g.style.transition='none';g.style.transform='rotate(0deg)';$('#wheelResult').textContent='';$('#wheelSee').hidden=true;$('#wheelGo').disabled=false;$('#wheelGo').textContent='Drej'}
+let winner;
+$('#spinBtn').onclick=()=>{reset();fill();$('#wheelDlg').showModal()};
+$('#wheelGo').onclick=()=>{
+  const n=choices.length,i=Math.floor(Math.random()*n),step=360/n,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  winner=choices[i];
+  const target=360-(i+.5+(Math.random()-.5)*.7)*step;
+  turn+=1800+((target-turn)%360+360)%360;
+  const g=$('#wheelTurn');g.getBoundingClientRect();g.style.transition=calm?'none':'transform 3.6s cubic-bezier(.12,.7,.1,1)';g.style.transform=`rotate(${turn}deg)`;
+  $('#wheelGo').disabled=true;$('#wheelSee').hidden=true;$('#wheelResult').textContent='';
+  spinning=setTimeout(()=>{$('#wheelResult').textContent=winner.name;$('#wheelSee').hidden=false;$('#wheelGo').disabled=false;$('#wheelGo').textContent='Drej igen';navigator.vibrate?.(60)},calm?0:3700);
+};
+$('#wheelSee').onclick=()=>{$('#wheelDlg').close();openRecipe(winner)};
+$('#wheelDlg').addEventListener('close',()=>clearTimeout(spinning));
+
+$('#bankFilter').append(new Option('Alle retter',''),new Option('Vores matches','match'),new Option('Dem jeg har sagt ja til','mine'),new Option('Vores egne','own'),...Object.entries(TAGS).map(([k,t])=>new Option(t,k)));
+$('#bankFilter').onchange=e=>{filter=e.target.value;renderBank()};
+$('#bankSearch').oninput=e=>{query=e.target.value;renderBank()};
+render();
+})();

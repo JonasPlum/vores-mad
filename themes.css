@@ -3,7 +3,7 @@ html[data-theme] body{background:var(--paper);background-attachment:fixed;color:
 html[data-theme] #home h1,html[data-theme] header h1,html[data-theme] .week h2,html[data-theme] .group{color:var(--head)}
 html[data-theme] #today,html[data-theme] .foot,html[data-theme] .foot .link,html[data-theme] #syncStatus,html[data-theme] .group span:last-child,html[data-theme] .shop>#shopList>.empty,html[data-theme] .addline label{color:var(--head-mute)}
 html[data-theme] .tile{color:var(--tile-ink)}
-html[data-theme] .t1{background:var(--t1)}html[data-theme] .t2{background:var(--t2)}html[data-theme] .t3{background:var(--t3)}
+html[data-theme] .t1{background:var(--t1)}html[data-theme] .t2{background:var(--t2)}html[data-theme] .t3,html[data-theme] .t4{background:var(--t3)}
 html[data-theme] .tile::after{border-color:color-mix(in srgb,var(--tile-ink) 40%,transparent)}
 html[data-theme] .tile .art{stroke:var(--art)}html[data-theme] .tile .art .pop{fill:var(--pop)}
 html[data-theme] .btn,html[data-theme] .open{background:var(--card);color:var(--ink)}
@@ -46,18 +46,18 @@ html[data-theme=glas]{color-scheme:light;--solid:#f4faff;--paper:url("data:image
 
 /* små pyntedetaljer pr. tema */
 html[data-theme=neon] .tile{box-shadow:0 0 0 2px var(--glow),0 0 28px -4px var(--glow)}
-html[data-theme=neon] .t1{--glow:#38e1ff;--art:#38e1ff;--tile-ink:#bdf5ff}html[data-theme=neon] .t2{--glow:#ff5fe0;--art:#ff5fe0;--tile-ink:#ffd0f5}html[data-theme=neon] .t3{--glow:#3d8bff;--art:#5fb4ff;--tile-ink:#d0e5ff}
+html[data-theme=neon] .t1{--glow:#38e1ff;--art:#38e1ff;--tile-ink:#bdf5ff}html[data-theme=neon] .t2{--glow:#ff5fe0;--art:#ff5fe0;--tile-ink:#ffd0f5}html[data-theme=neon] .t3,html[data-theme=neon] .t4{--glow:#3d8bff;--art:#5fb4ff;--tile-ink:#d0e5ff}
 html[data-theme=neon] .tile .art{filter:drop-shadow(0 0 6px var(--art))}
 html[data-theme=guld] .tile{box-shadow:inset 0 0 0 2px #c9a13f,0 16px 40px -18px #e6c15c}
 html[data-theme=tavle] .tile{box-shadow:inset 0 0 0 3px #ffffff55;transform-origin:center}
 html[data-theme=tavle] .tile::after{border-style:dashed}
 html[data-theme=tegnet] .tile{border:4px solid var(--edge);box-shadow:6px 6px 0 var(--edge)}
 html[data-theme=tegnet] .tile::after{display:none}
-html[data-theme=tegnet] .t1{--edge:#1459b3;--art:#1459b3}html[data-theme=tegnet] .t2{--edge:#e4772e;--art:#e4772e;--pop:#e4572e}html[data-theme=tegnet] .t3{--edge:#2a7bd1}
+html[data-theme=tegnet] .t1{--edge:#1459b3;--art:#1459b3}html[data-theme=tegnet] .t2{--edge:#e4772e;--art:#e4772e;--pop:#e4572e}html[data-theme=tegnet] .t3,html[data-theme=tegnet] .t4{--edge:#2a7bd1}
 html[data-theme=frisk] .t2{--art:#b5301f;--pop:#3f7d33}
 html[data-theme=koekken] .tile{border:10px solid #8a5a2e;box-shadow:0 14px 28px -12px #3b210d}
 html[data-theme=koekken] .tile::after{display:none}
-html[data-theme=koekken] .t2{--art:#2f5d40}html[data-theme=koekken] .t3{--art:#9a5f22;--pop:#d99a2b}
+html[data-theme=koekken] .t2{--art:#2f5d40}html[data-theme=koekken] .t3,html[data-theme=koekken] .t4{--art:#9a5f22;--pop:#d99a2b}
 /* glas */
 html[data-theme=glas] .tile{align-items:center;text-align:center;border:3px solid rgba(255,255,255,.85);background-clip:padding-box;box-shadow:inset 0 2px 18px rgba(255,255,255,.55),0 18px 30px -16px rgba(0,30,60,.65);text-shadow:0 2px 6px rgba(0,30,60,.45)}
 html[data-theme=glas] .tile::before{content:"";position:absolute;inset:0 0 52% 0;background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.06));border-radius:24px 24px 50% 50%/24px 24px 26px 26px;pointer-events:none}
@@ -80,3 +80,23 @@ html[data-theme=glas] .zone,html[data-theme=glas] .day,html[data-theme=glas] .li
 }
 @media (max-width:760px){html[data-theme=glas] .glossy{flex:none;height:120px}html[data-theme=glas] .t3 .glossy{height:96px}}
 @media (min-width:761px) and (max-height:900px){html[data-theme=glas] .glossy{max-height:170px}html[data-theme=glas] .t3 .glossy{height:120px}#home{padding-top:12px;padding-bottom:10px}}
+
+/* Indkøbsliste og Retbank deler en linje */
+.t4{background:#7a3e8e}
+.tiles{grid-template-columns:1fr 1fr}
+html body .tile.t3,html body .tile.t4{grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:flex-end;min-height:clamp(150px,20vh,200px);padding:22px;text-align:left;min-width:0}
+html body .tile.t3 .art,html body .tile.t4 .art{top:20px;right:22px;transform:none;width:130px;height:96px;max-height:52%}
+html body .tile.t3 .big,html body .tile.t4 .big{font-size:30px}
+.t4 .txtcol{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+html[data-theme=glas] .t4{background:linear-gradient(150deg,#6d4bb0,#8c46b8 50%,#d27ae0)}
+html[data-theme=glas] body .tile.t3,html[data-theme=glas] body .tile.t4{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px}
+html[data-theme=glas] body .t3 .txtcol,html[data-theme=glas] body .t4 .txtcol{order:0;position:relative;align-items:center}
+html[data-theme=glas] body .t3 small{text-align:center}
+html[data-theme=glas] body .t3 .glossy,html[data-theme=glas] body .t4 .glossy{display:block;flex:none;width:100%;height:clamp(76px,10vh,110px)}
+@media (max-width:760px){
+  html body .tile.t1,html body .tile.t2{grid-column:1/-1;min-height:180px}
+  html body .tile.t3,html body .tile.t4{min-height:140px;padding:18px 16px}
+  html body .tile.t3 .art,html body .tile.t4 .art{width:66px;height:52px;top:18px;right:18px}
+  html body .tile.t3 .big,html body .tile.t4 .big{font-size:21px}
+  html[data-theme=glas] body .tile.t3 .glossy,html[data-theme=glas] body .tile.t4 .glossy{height:70px}
+}
