@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vores Mad">
 <meta name="theme-color" content="#e9eef3">
+<style>#splash{position:fixed;inset:0;z-index:200;background:#14684f;display:flex;align-items:center;justify-content:center;transition:opacity .35s}#splash img{width:min(78vw,520px);height:auto}#splash.gone{opacity:0;pointer-events:none}</style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Vores Mad</title>
@@ -215,11 +216,29 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
 .cam::after{content:"";position:absolute;left:8%;right:8%;top:28%;bottom:28%;border:3px solid var(--butter);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
 #scanNote{margin-top:10px;font-weight:600}
 #codeForm .btn{flex:none}
+/* Overskrifter i midten */
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+header h1{grid-column:2;grid-row:1;margin:0;text-align:center}
+header>.btn:first-child{grid-column:1;grid-row:1;justify-self:start}
+header>h1+.btn{grid-column:3;grid-row:1;justify-self:end}
+.toolbar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:-6px 0 18px}
+.drop{position:relative;display:inline-block}
+.drop select{width:auto;min-height:48px;padding:0 40px 0 20px;border:0;border-radius:999px;background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 0 0 1px var(--line)}
+.drop::after{content:"▾";position:absolute;right:17px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--ink)}
+.item{flex-wrap:wrap}
+.item .body{padding-left:14px}
+.level{display:flex;gap:4px;width:100%;padding:0 8px 8px}
+.level button{flex:1;min-width:0;min-height:40px;border-radius:999px;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;font-weight:700}
+.level button[aria-pressed=true]{background:#14684f;color:#fff;box-shadow:none}
+.level button.half[aria-pressed=true]{background:#f6c651;color:#16223b}
+.level button.low[aria-pressed=true]{background:#bd2f1d}
+#clearGot{display:block;margin:14px auto 0}
 </style>
 <link rel="stylesheet" href="themes.css">
 <script>try{const t=localStorage.getItem("voresmad-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
+<div id="splash"><img src="logo.png" alt="Vores Mad" width="1100" height="193"></div>
 
 <main id="home" class="screen">
   <div class="masthead"><h1><span class="logo" role="img" aria-label="Vores Mad"></span></h1><p id="today"></p></div>
@@ -238,25 +257,28 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 16</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 17</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
   <header><button class="btn" data-go="home">‹ Menu</button><h1>Madvarer</h1><button class="btn pri" id="scanBtn">Scan vare</button></header>
+  <div class="toolbar"><span class="drop"><select id="catFilter" aria-label="Vis kategori"></select></span></div>
   <div class="zones" id="zones"></div>
 </main>
 
 <main id="plan" class="screen" hidden>
   <header>
     <button class="btn" data-go="home">‹ Menu</button><h1>Madplanner</h1>
-    <button class="btn" id="w1">1 uge</button><button class="btn" id="w2">2 uger</button>
-    <button class="btn" id="prev" aria-label="Forrige uge">‹</button><button class="btn" id="now">I dag</button><button class="btn" id="next" aria-label="Næste uge">›</button>
   </header>
+  <div class="toolbar">
+    <span class="drop"><select id="weekCount" aria-label="Antal uger frem"></select></span>
+    <button class="btn" id="prev" aria-label="Forrige uge">‹</button><button class="btn" id="now">I dag</button><button class="btn" id="next" aria-label="Næste uge">›</button>
+  </div>
   <div id="weeks"></div>
 </main>
 
 <main id="shop" class="screen" hidden>
-  <header><button class="btn" data-go="home">‹ Menu</button><h1>Indkøbsliste</h1><button class="btn" id="clearGot">Fjern købte</button></header>
+  <header><button class="btn" data-go="home">‹ Menu</button><h1>Indkøbsliste</h1></header>
   <div class="shop">
     <form class="addline" id="shopForm">
       <div><label for="sName">Vare</label><input id="sName" required autocomplete="off" placeholder="Hvad mangler vi?"></div>
@@ -266,6 +288,7 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
       <button class="btn pri" style="min-height:50px">Tilføj</button>
     </form>
     <div id="shopList"></div>
+    <button class="btn" id="clearGot">Fjern købte</button>
   </div>
 </main>
 
@@ -291,6 +314,7 @@ input:focus,select:focus{background:#fff;border-color:var(--cobalt)}
   <p id="iHint" class="meta" hidden></p>
   <label for="iName">Madvare</label><input id="iName" required autocomplete="off" placeholder="Fx mælk">
   <label for="iQty">Mængde</label><div class="amount"><input id="iQty" inputmode="decimal" autocomplete="off" placeholder="Fx 2"><select id="iUnit" aria-label="Enhed"></select></div>
+  <label for="iCat">Kategori</label><select id="iCat"></select>
   <label for="iZone">Placering</label><select id="iZone"></select>
   <label for="iExp">Udløbsdato (valgfri)</label><input id="iExp" type="date">
   <button type="button" class="btn" id="iNext" style="width:100%;margin-top:16px" hidden>Gem og scan næste</button>
@@ -398,6 +422,28 @@ const fmt=(n,u)=>`${n.toLocaleString('da-DK',{maximumFractionDigits:2})} ${n>1&&
 const amountText=i=>i.n!=null?fmt(i.n,i.unit):i.qty||'';
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0?n:null};
 const convert=(n,from,to)=>from===to?n:round(n*SIZE[from]/SIZE[to]);
+/* Kategorier. Uden valgt kategori gættes der ud fra navnet. */
+const CATS=['Mejeri','Kød & fisk','Pålæg','Grøntsager','Frugt','Dressinger & saucer','Brød','Morgenmad','Pasta, ris & mel','Dåser & glas','Drikkevarer','Snacks & slik','Færdigretter','Krydderier','Andet'];
+const GUESS=[
+  ['Færdigretter',/pizza|færdigret|lasagne|forårsrul|suppe/],
+  ['Dressinger & saucer',/dressing|ketchup|remoulade|mayo|sennep|sauce|sovs|pesto|dip\b|sriracha|soya/],
+  ['Pålæg',/pålæg|leverpostej|spegepølse|salami|skinke|rullepølse|hamburgerryg|nutella|pålægs/],
+  ['Krydderier',/krydder|salt\b|peber\b|karry|paprika|kanel|oregano|basilikum|timian|bouillon/],
+  ['Dåser & glas',/dåse|flåede|tomatpuré|kikærter|bønner|syltede|rødbeder|marmelade|honning/],
+  ['Drikkevarer',/juice|sodavand|cola|saft|øl\b|vin\b|kaffe|\bte\b|vand\b/],
+  ['Snacks & slik',/chips|slik|chokolade|kiks|popcorn|nødder|kage|\bis\b/],
+  ['Morgenmad',/havregryn|müsli|mysli|cornflakes|gryn|granola|morgen/],
+  ['Mejeri',/mælk|ost\b|skyr|yoghurt|fløde|smør|æg\b|a38|kefir|creme fraiche|mozzarella|parmesan|feta/],
+  ['Kød & fisk',/kød|kylling|okse|svin|hakket|fisk|laks|torsk|rejer|bacon|pølse|frikadelle|bøf|medister|tun/],
+  ['Brød',/brød|boller|toast|tortilla|pita|burgerboller/],
+  ['Pasta, ris & mel',/pasta|spaghetti|\bris\b|\bmel\b|sukker|nudler|bulgur|linser|gær\b|olie/],
+  ['Grøntsager',/agurk|tomat|salat|gulerod|gulerødder|løg|kartof|peberfrugt|broccoli|kål|porre|champignon|squash|spinat|majs|ærter|grønt|avocado/],
+  ['Frugt',/æble|banan|pære|appelsin|citron|bær|druer|melon|mango|kiwi|ananas|frugt/]
+];
+const guessCat=name=>GUESS.find(([,r])=>r.test(name.toLowerCase()))?.[0]||'Andet';
+const catOf=i=>i.cat||guessCat(i.name);
+const LEVELS=[['full','Fuld'],['half','Halv'],['low','Næsten tom']];
+let catShown='',catPicked=false;
 /* Gamle mængder skrevet som tekst, fx "2 liter", laves om til tal og enhed */
 function upgrade(){
   state.items.forEach(i=>{
@@ -452,25 +498,35 @@ function render(){
     $('#shopText').textContent=m?`${m} ${m===1?'vare':'varer'} på listen`:'';
   }
   if(view==='food'){
-    $('#zones').replaceChildren(...ZONES.map(([z,label])=>{
-      const s=el('section','zone');s.id='zone-'+z;s.dataset.drop=z;
+    const counts=CATS.map(c=>[c,state.items.filter(i=>catOf(i)===c).length]).filter(x=>x[1]);
+    if(!counts.some(x=>x[0]===catShown))catShown='';
+    $('#catFilter').replaceChildren(new Option('Alle kategorier',''),...counts.map(([c,n])=>new Option(`${c} (${n})`,c)));$('#catFilter').value=catShown;
+    const shown=state.items.filter(i=>!catShown||catOf(i)===catShown);
+    $('#zones').replaceChildren(...ZONES.filter(([z])=>!catShown||shown.some(i=>i.zone===z)).map(([z,label])=>{
+      const s=el('section','zone');s.id='zone-'+z;
       const h=el('h2'),add=el('button','add','+');add.setAttribute('aria-label','Tilføj i '+label);add.onclick=()=>openItem(null,z);
       h.append(el('span',null,label),add);s.append(h);
-      const list=state.items.filter(i=>i.zone===z).sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999')||a.name.localeCompare(b.name,'da'));
+      const list=shown.filter(i=>i.zone===z).sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999')||a.name.localeCompare(b.name,'da'));
       list.forEach(i=>{
-        const[c,b]=card('item',i.id,'item',()=>openItem(i));
+        const c=el('div','item'),b=el('button','body');c.dataset.id=i.id;b.onclick=()=>openItem(i);c.append(b);
         b.append(el('div','name',i.name));
         if(amountText(i))b.append(el('div','meta',amountText(i)));
         if(i.exp){const[k,t]=expiryText(i.exp);b.append(el('span','badge '+k,(i.opened?'Åbnet · ':'')+t))}
         const op=el('button','open'+(i.opened?' on':''),i.opened?'Åbnet ✓':'Åbn');op.setAttribute('aria-label',(i.opened?'Ret åbning af ':'Marker som åbnet: ')+i.name);op.onclick=()=>openOpened(i);
-        c.append(op);s.append(c);
+        c.append(op);
+        if(i.opened){
+          const lv=el('div','level');lv.setAttribute('role','group');lv.setAttribute('aria-label','Hvor fyldt er '+i.name);
+          LEVELS.forEach(([v,t])=>{const x=el('button',v,t);x.setAttribute('aria-pressed',(i.level||'full')===v);x.onclick=()=>{i.level=v;commit()};lv.append(x)});
+          c.append(lv);
+        }
+        s.append(c);
       });
-      if(!list.length)s.append(el('p','empty','Tomt. Tryk + eller træk noget herover.'));
+      if(!list.length)s.append(el('p','empty','Tomt. Tryk + for at tilføje.'));
       return s;
     }));
   }
   if(view==='plan'){
-    $('#w1').classList.toggle('on',state.weeks===1);$('#w2').classList.toggle('on',state.weeks===2);
+    $('#weekCount').value=state.weeks;
     const today=iso(new Date()),start=addDays(monday(new Date()),offset*7);
     $('#weeks').replaceChildren(...Array.from({length:state.weeks},(_,w)=>{
       const first=addDays(start,w*7),sec=el('section','week'),grid=el('div','days');
@@ -555,13 +611,14 @@ Object.keys(UNITS).forEach(u=>$('#iUnit').append(new Option(u,u)));
 function openItem(item,zone){
   window.scanReset?.();fromShop=null;editing=item;$('#itemTitle').textContent=item?'Ret madvare':'Ny madvare';
   $('#iName').value=item?.name||'';$('#iQty').value=item?.n!=null?String(item.n).replace('.',','):'';$('#iUnit').value=item?.unit||'stk';$('#iExp').value=item?.exp||'';
-  $('#iZone').value=item?.zone||zone;$('#iDel').hidden=!item;$('#itemDlg').showModal();
+  $('#iZone').value=item?.zone||zone;catPicked=!!item?.cat;$('#iCat').value=item?catOf(item):catShown||'Andet';$('#iDel').hidden=!item;$('#itemDlg').showModal();
 }
 $('#itemForm').onsubmit=e=>{
   const name=$('#iName').value.trim();if(!name){e.preventDefault();return}
   const n=num($('#iQty').value);
-  const data={name,n,unit:$('#iUnit').value,qty:n==null?editing?.qty||'':'',exp:$('#iExp').value,zone:$('#iZone').value};
-  if(editing&&data.exp!==editing.exp){delete editing.opened;delete editing.origExp} /* ny dato tastet i hånden */
+  const data={name,n,unit:$('#iUnit').value,qty:n==null?editing?.qty||'':'',exp:$('#iExp').value,zone:$('#iZone').value,cat:$('#iCat').value};
+  if(catShown&&data.cat!==catShown)catShown='';
+  if(editing&&data.exp!==editing.exp){delete editing.opened;delete editing.origExp;delete editing.level} /* ny dato tastet i hånden */
   editing?Object.assign(editing,data):state.items.push({id:uid(),...data});
   window.scanRemember?.(data);
   if(fromShop){state.shop=state.shop.filter(x=>x!==fromShop);fromShop=null}
@@ -577,7 +634,7 @@ let opening;
 for(let d=1;d<=30;d++)$('#oDays').append(new Option(d===1?'1 dag':d+' dage',d));
 const printed=i=>i.opened?i.origExp||'':i.exp||''; /* datoen på pakken */
 function openedDate(){
-  const after=iso(addDays(new Date(),+$('#oDays').value)),pack=printed(opening);
+  const after=iso(addDays(opening.opened?parse(opening.opened):new Date(),+$('#oDays').value)),pack=printed(opening);
   return pack&&pack<after?pack:after;
 }
 function showResult(){
@@ -604,10 +661,10 @@ $('#openForm').onsubmit=()=>{
     if(used>0&&used<i.n){i.n=round(i.n-used);target={...i,id:uid(),n:used};state.items.push(target)}
   }
   const origExp=printed(target);
-  Object.assign(target,{opened:iso(new Date()),openDays:days,origExp,exp});commit();
+  Object.assign(target,{opened:target.opened||iso(new Date()),openDays:days,origExp,exp,level:target.level||'full'});commit();
 };
 $('#oUndo').onclick=()=>{
-  const i=opening;i.exp=i.origExp||'';delete i.opened;delete i.origExp;$('#openDlg').close();commit();
+  const i=opening;i.exp=i.origExp||'';delete i.opened;delete i.origExp;delete i.level;$('#openDlg').close();commit();
 };
 
 /* Madplan */
@@ -726,8 +783,12 @@ $('#clearGot').onclick=()=>{
   const got=state.shop.filter(x=>x.got);state.shop=state.shop.filter(x=>!x.got);commit();
   toast('Købte varer fjernet',()=>{state.shop.push(...got);commit()});
 };
-$('#w1').onclick=()=>{state.weeks=1;commit()};
-$('#w2').onclick=()=>{state.weeks=2;commit()};
+for(let n=1;n<=8;n++)$('#weekCount').append(new Option(n===1?'1 uge frem':n+' uger frem',n));
+$('#weekCount').onchange=e=>{state.weeks=+e.target.value;commit()};
+CATS.forEach(c=>$('#iCat').append(new Option(c,c)));
+$('#iCat').onchange=()=>{catPicked=true};
+$('#iName').addEventListener('input',()=>{if(!catPicked)$('#iCat').value=guessCat($('#iName').value)});
+$('#catFilter').onchange=e=>{catShown=e.target.value;render()};
 $('#prev').onclick=()=>{offset--;render()};
 $('#next').onclick=()=>{offset++;render()};
 $('#now').onclick=()=>{offset=0;render()};
@@ -815,6 +876,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()})
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.();
 render();
+setTimeout(()=>{const s=$('#splash');s.classList.add('gone');setTimeout(()=>s.remove(),400)},1100);
 </script>
 <script src="firebase-config.js"></script>
 <script src="themes.js"></script>

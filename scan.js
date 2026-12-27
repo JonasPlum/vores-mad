@@ -77,6 +77,7 @@ async function found(code){
   openItem(null,item?.zone||'fridge');
   pending=code;
   $('#iName').value=item?.name||'';
+  $('#iCat').value=item?.cat||guessCat(item?.name||'');
   $('#iQty').value=String(item?.n??1).replace('.',',');$('#iUnit').value=item?.unit||'stk';
   $('#iHint').textContent=item?`Stregkode ${code} – tjek oplysningerne og vælg udløbsdato.`
     :item===undefined?`Kunne ikke slå varen op lige nu. Skriv navnet, så husker appen den.`
@@ -87,7 +88,7 @@ async function found(code){
 
 /* Kaldt fra app'en: når en ny vare åbnes, og når den gemmes */
 window.scanReset=()=>{pending=null;$('#iHint').hidden=true;$('#iNext').hidden=true};
-window.scanRemember=d=>{if(pending)state.codes[pending]={name:d.name,n:d.n,unit:d.unit,zone:d.zone};pending=null};
+window.scanRemember=d=>{if(pending)state.codes[pending]={name:d.name,n:d.n,unit:d.unit,zone:d.zone,cat:d.cat};pending=null};
 
 $('#scanBtn').onclick=start;
 $('#scanDlg').addEventListener('close',()=>{if(!$('#scanDlg').open)stop()});
