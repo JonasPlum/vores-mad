@@ -282,7 +282,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 21</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 22</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -551,6 +551,15 @@ function expiryText(s){
   return['',date];
 }
 
+/* Åbnede varer: "Udløber - dato", og antal dage de sidste 4 dage */
+function openedText(s){
+  const n=daysLeft(s),[k,t]=expiryText(s),date=parse(s).toLocaleDateString('da-DK',{day:'numeric',month:'short',...(parse(s).getFullYear()!==new Date().getFullYear()&&{year:'numeric'})});
+  if(n<0)return[k,'Udløbet - '+date];
+  if(n===0)return[k,'Udløber i dag'];
+  if(n<=4)return['soon',`Udløber - ${n} ${n===1?'dag':'dage'}`];
+  return[k,'Udløber - '+date];
+}
+
 function card(cls,id,kind,open){
   const c=el('div',cls),g=el('div','grip','⠿'),b=el('button','body');
   c.dataset.id=id;g.dataset.kind=kind;b.onclick=open;c.append(g,b);return[c,b];
@@ -581,7 +590,7 @@ function render(){
         const c=el('div','item'),b=el('button','body');c.dataset.id=i.id;b.onclick=()=>openItem(i);c.append(b);
         b.append(el('div','name',i.name));
         if(amountText(i))b.append(el('div','meta',amountText(i)));
-        if(i.exp){const[k,t]=expiryText(i.exp);b.append(el('span','badge '+k,(i.opened?'Åbnet · ':'')+t))}
+        if(i.exp){const[k,t]=i.opened?openedText(i.exp):expiryText(i.exp);b.append(el('span','badge '+k,t))}
         const op=el('button','open'+(i.opened?' on':''),i.opened?'Åbnet ✓':'Åbn');op.setAttribute('aria-label',(i.opened?'Ret åbning af ':'Marker som åbnet: ')+i.name);op.onclick=()=>openOpened(i);
         c.append(op);
         if(i.opened){
