@@ -243,6 +243,11 @@ header>h1+.btn{grid-column:3;grid-row:1;justify-self:end}
 .hearts{margin-top:4px;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700;background:#fde1dc;color:#9d2415}
 .hearts.match{background:#bd2f1d;color:#fff}
 .wide{width:100%;margin-top:12px}
+#methodBody h4{margin:16px 0 6px;font-size:16px}
+#methodBody ul,#methodBody ol{padding-left:22px;line-height:1.5}
+#methodBody li{margin-bottom:6px}
+#methodBody .own{white-space:pre-wrap;line-height:1.55;margin-top:12px;-webkit-user-select:text;user-select:text}
+#editMethod{margin-top:10px}
 .ingHead{display:flex;justify-content:space-between;align-items:center;margin-top:20px}.ingHead h3{margin:0}
 textarea{width:100%;font:inherit;line-height:1.6;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;resize:vertical;-webkit-user-select:text;user-select:text}
 dialog h3{margin:20px 0 6px;font-size:18px}
@@ -299,7 +304,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 26</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 27</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -349,6 +354,12 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 <dialog id="recipeDlg">
   <h2 id="rTitle"></h2>
   <p class="meta" id="rTags"></p>
+  <button type="button" class="btn pri wide" id="showMethod" aria-expanded="false">Vis opskrift</button>
+  <div id="method" hidden><div id="methodBody"></div>
+    <button type="button" class="btn" id="editMethod">✎ Ret opskrift</button>
+    <div id="methodEdit" hidden><label for="methodText">Jeres opskrift</label><textarea id="methodText" rows="12"></textarea>
+      <div class="row"><button type="button" class="btn" id="methodCancel">Annuller</button><button type="button" class="btn pri" id="methodSave">Gem opskrift</button></div></div>
+  </div>
   <label for="rDay">Hvilken dag?</label><select id="rDay"></select>
   <button type="button" class="btn pri wide" id="rAdd">Læg i madplanen</button>
   <h3>Hvad synes du?</h3>
@@ -422,7 +433,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 <dialog id="dishDlg"><form method="dialog" id="dishForm">
   <h2 id="dishTitle"></h2>
   <label for="dName">Ret</label><input id="dName" autocomplete="off" autocorrect="off" placeholder="Fx lasagne">
-  <label>Vælg madvarer til retten – tryk på en vare og skriv hvor meget</label>
+  <label>Færdigretter, I har – tryk for at vælge, eller skriv jeres egen ret ovenfor</label>
   <div id="pick"></div>
   <fieldset class="quick">
     <legend>Mangler I noget? Skriv det på indkøbslisten</legend>
@@ -519,7 +530,7 @@ const convert=(n,from,to)=>from===to?n:round(n*SIZE[from]/SIZE[to]);
 /* Kategorier. Uden valgt kategori gættes der ud fra navnet. */
 const CATS=['Mejeri','Kød & fisk','Pålæg','Grøntsager','Frugt','Dressinger & saucer','Brød','Morgenmad','Pasta, ris & mel','Dåser & glas','Drikkevarer','Snacks & slik','Færdigretter','Krydderier','Andet'];
 const GUESS=[
-  ['Færdigretter',/pizza|færdigret|lasagne|forårsrul|suppe/],
+  ['Færdigretter',/færdig|pizza(?!dej|sovs|mel)|lasagne(?!plade)|forårsrul|suppe(?!horn|høne|urter)/],
   ['Dressinger & saucer',/dressing|ketchup|remoulade|mayo|sennep|sauce|sovs|pesto|dip\b|sriracha|soya/],
   ['Pålæg',/pålæg|leverpostej|spegepølse|salami|skinke|rullepølse|hamburgerryg|nutella|pålægs/],
   ['Krydderier',/krydder|salt\b|peber\b|karry|paprika|kanel|oregano|basilikum|timian|bouillon/],
@@ -820,11 +831,11 @@ $('#oUndo').onclick=()=>{
 };
 
 /* Madplan */
-let dishDay,fromShop=null,picked=new Map();
+let dishDay,fromShop=null,picked=new Map(),pickable=new Set();
 const linked=dish=>(dish.uses||[]).map(id=>state.items.find(i=>i.id===id)).filter(Boolean);
 function drawPick(){
   const out=ZONES.flatMap(([z,label])=>{
-    const list=state.items.filter(i=>i.zone===z).sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999'));
+    const list=state.items.filter(i=>i.zone===z&&(catOf(i)==='Færdigretter'||pickable.has(i.id))).sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999'));
     if(!list.length)return[];
     const box=el('div','chips'),rows=[];
     list.forEach(i=>{
@@ -849,7 +860,7 @@ function drawPick(){
     return[el('label',null,label),box,...rows];
   });
   $('#pick').replaceChildren(...out);
-  if(!state.items.length)$('#pick').append(el('p','empty','Ingen madvarer endnu. Tilføj dem først under Madvarer.'));
+  if(!out.length)$('#pick').append(el('p','empty','I har ingen færdigretter lige nu. Varer med kategorien Færdigretter vises her.'));
 }
 let quick=[];
 function drawQuick(){
@@ -870,7 +881,7 @@ function openDish(day,dish){
   dishDay=day;editing=dish||null;
   $('#dishTitle').textContent=parse(day).toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
   $('#dName').value=dish?.name||'';$('#dDel').hidden=!dish;
-  picked=new Map((dish?linked(dish):[]).map(i=>[i.id,planned(dish,i)||{n:null,unit:i.unit}]));drawPick();
+  picked=new Map((dish?linked(dish):[]).map(i=>[i.id,planned(dish,i)||{n:null,unit:i.unit}]));pickable=new Set(picked.keys());drawPick();
   quick=[];$('#qName').value='';$('#qPrice').value='';$('#qCount').value='1';drawQuick();
   $('#dishDlg').showModal();
 }
@@ -1036,6 +1047,7 @@ setTimeout(()=>{const s=$('#splash');s.classList.add('gone');setTimeout(()=>s.re
 <script src="firebase-config.js"></script>
 <script src="themes.js"></script>
 <script src="recipes-data.js"></script>
+<script src="recipes-steps.js"></script>
 <script src="recipes.js"></script>
 <script src="scan.js"></script>
 <script src="sync.js"></script>

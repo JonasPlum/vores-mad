@@ -74,7 +74,7 @@ function openRecipe(r){
     return new Option((n===0?'I dag':n===1?'I morgen':d.toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short'}))+(taken?` (${taken})`:''),key);
   }));
   $('#rDay').value=iso(days.find(d=>!(state.plan[iso(d)]||[]).length)||days[0]);
-  drawVotes();drawIngredients();$('#recipeDlg').showModal();
+  drawVotes();drawIngredients();drawMethod();showMethod(false);$('#recipeDlg').showModal();$('#recipeDlg').scrollTop=0;
 }
 $('#rAdd').onclick=()=>{
   const day=$('#rDay').value,items=[...new Set(current.ing.map(have).filter(Boolean))];
@@ -96,6 +96,32 @@ $('#rDel').onclick=()=>{
   const flip=hide=>{if(hide)state.codes[key]={r:key.slice(2)};else delete state.codes[key];commit()};
   $('#recipeDlg').close();flip(!was);
   toast(name+(was?' er gendannet':' slettet'),()=>flip(was));
+};
+
+/* Opskrift. Jeres egen tekst (o-) går forud for den medfølgende. */
+const builtIn=()=>window.STEPS[current.name]&&!current.own?window.STEPS[current.name]:null;
+function drawMethod(){
+  const own=state.codes['o-'+current.id]?.text,base=builtIn(),body=$('#methodBody');
+  $('#methodEdit').hidden=true;$('#editMethod').hidden=false;body.hidden=false;
+  $('#editMethod').textContent=own||base?'✎ Ret opskrift':'+ Skriv opskrift';
+  if(own){body.replaceChildren(el('div','own',own));return}
+  if(!base){body.replaceChildren(el('p','empty','Der er ingen opskrift endnu.'));return}
+  const list=(tag,items)=>{const l=el(tag);l.append(...items.map(t=>el('li',null,t)));return l};
+  /* kommaer i parentes og decimaltal må ikke dele en ingrediens */
+  body.replaceChildren(el('h4',null,'Til 4 personer'),list('ul',base[0].split(/, (?![^(]*\))/)),el('h4',null,'Sådan gør I'),list('ol',base[1]));
+}
+function showMethod(on){$('#method').hidden=!on;$('#showMethod').setAttribute('aria-expanded',on);$('#showMethod').textContent=on?'Skjul opskrift':'Vis opskrift'}
+$('#showMethod').onclick=()=>showMethod($('#method').hidden);
+$('#editMethod').onclick=()=>{
+  const base=builtIn();
+  $('#methodText').value=state.codes['o-'+current.id]?.text??(base?`${base[0]}\n\n${base[1].join('\n')}`:'');
+  $('#methodEdit').hidden=false;$('#methodBody').hidden=true;$('#editMethod').hidden=true;
+};
+$('#methodCancel').onclick=drawMethod;
+$('#methodSave').onclick=()=>{
+  const text=$('#methodText').value.trim(),key='o-'+current.id;
+  if(text)state.codes[key]={text};else delete state.codes[key];
+  commit();drawMethod();
 };
 
 /* Ret ingredienser */
