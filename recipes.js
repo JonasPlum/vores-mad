@@ -108,10 +108,10 @@ function drawMethod(){
   if(!base){body.replaceChildren(el('p','empty','Der er ingen opskrift endnu.'));return}
   const list=(tag,items)=>{const l=el(tag);l.append(...items.map(t=>el('li',null,t)));return l};
   /* kommaer i parentes og decimaltal må ikke dele en ingrediens */
-  body.replaceChildren(el('h4',null,'Til 4 personer'),list('ul',base[0].split(/, (?![^(]*\))/)),el('h4',null,'Sådan gør I'),list('ol',base[1]));
+  body.replaceChildren(el('h4',null,'Til 2 personer'),list('ul',base[0].split(/, (?![^(]*\))/)),el('h4',null,'Sådan gør I'),list('ol',base[1]));
 }
 function showMethod(on){$('#method').hidden=!on;$('#showMethod').setAttribute('aria-expanded',on);$('#showMethod').textContent=on?'Skjul opskrift':'Vis opskrift'}
-$('#showMethod').onclick=()=>showMethod($('#method').hidden);
+$('#showMethod').onclick=()=>{const on=$('#method').hidden;showMethod(on);if(on)$('#showMethod').scrollIntoView({block:'start',behavior:'smooth'})};
 $('#editMethod').onclick=()=>{
   const base=builtIn();
   $('#methodText').value=state.codes['o-'+current.id]?.text??(base?`${base[0]}\n\n${base[1].join('\n')}`:'');

@@ -42,12 +42,18 @@ header h1{font-size:30px;margin-right:auto}
 .btn.pri{background:var(--green);border-color:var(--green);color:#fff}
 .btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn.danger{color:var(--red)}
-.zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+.zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:stretch}
 .zone{background:#ece5d5;border-radius:22px;padding:12px;min-height:65vh;border:3px solid transparent;display:flex;flex-direction:column;gap:9px}
 #zone-fridge{background:#e0ecea}#zone-freezer{background:#dfe7f3}#zone-pantry{background:#efe4cf}#zone-breakfast{background:#f3e0d6}
 .over{border-color:var(--green)!important;box-shadow:inset 0 0 0 100vmax rgba(47,107,82,.08)}
 .zone h2{font-size:20px;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .zone h2 span{overflow:hidden;text-overflow:ellipsis}
+.zone .fold{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.zone .fold small{font-size:14px;font-weight:600;opacity:.75}
+.zone .fold .chev{flex:none;width:8px;height:8px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin:0 3px 4px 2px}
+.zone.closed .fold .chev{transform:rotate(-45deg);margin-bottom:0}
+#zones .zone.closed{min-height:0;align-self:start;padding-bottom:0}
+#zones .zone.closed h2{margin-bottom:-3px;border-radius:22px}
 .add{flex:none;width:46px;height:46px;border-radius:50%;background:var(--green);color:#fff;font:600 28px/1 -apple-system,sans-serif}
 .item{background:var(--card);border-radius:14px;display:flex;align-items:center;box-shadow:0 2px 6px rgba(40,40,20,.1);min-height:62px}
 .grip{touch-action:none;width:42px;align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;color:#a9a18e;font-size:22px;cursor:grab}
@@ -74,6 +80,7 @@ header h1{font-size:30px;margin-right:auto}
 .dish .grip{width:30px;font-size:17px}
 .top .body{padding:7px 6px 7px 0;font-size:15px;font-weight:600;display:flex}
 .plus{margin-top:auto;border:2px dashed #cfc5ae;border-radius:11px;min-height:46px;color:var(--mute);font-size:24px}
+@media (min-width:1001px) and (max-width:1300px){.zones{grid-template-columns:repeat(3,minmax(0,1fr))}.zone{min-height:30vh}}
 @media (max-width:1000px){
  .zones{grid-template-columns:repeat(2,minmax(0,1fr))}.zone{min-height:38vh}
  .days{grid-template-columns:repeat(2,minmax(0,1fr))}.day{min-height:130px}
@@ -164,7 +171,7 @@ header h1{font-size:36px}
 .btn.on{background:var(--ink)}
 .zones{gap:14px}
 .zone{--tone:var(--green);background:#fff;border:3px solid transparent;border-radius:24px;padding:0 10px 14px;box-shadow:0 14px 30px -22px rgba(22,34,59,.5)}
-#zone-fridge{--tone:#14684f;background:#fff}#zone-freezer{--tone:#2448b8;background:#fff}#zone-pantry{--tone:#f6c651;background:#fff}#zone-breakfast{--tone:#e0492f;background:#fff}
+#zone-fridge{--tone:#14684f;background:#fff}#zone-freezer{--tone:#2448b8;background:#fff}#zone-pantry{--tone:#f6c651;background:#fff}#zone-breakfast{--tone:#e0492f;background:#fff}#zone-shed{--tone:#7a5230;background:#fff}
 .zone h2{background:var(--tone);color:#fff;margin:-3px -13px 3px;padding:12px 14px 12px 18px;border-radius:24px 24px 14px 14px;font-size:21px}
 #zone-pantry h2{color:var(--ink)}
 .zone .add{background:#fff;color:var(--ink)}
@@ -304,7 +311,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 27</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 28</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -354,12 +361,6 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 <dialog id="recipeDlg">
   <h2 id="rTitle"></h2>
   <p class="meta" id="rTags"></p>
-  <button type="button" class="btn pri wide" id="showMethod" aria-expanded="false">Vis opskrift</button>
-  <div id="method" hidden><div id="methodBody"></div>
-    <button type="button" class="btn" id="editMethod">✎ Ret opskrift</button>
-    <div id="methodEdit" hidden><label for="methodText">Jeres opskrift</label><textarea id="methodText" rows="12"></textarea>
-      <div class="row"><button type="button" class="btn" id="methodCancel">Annuller</button><button type="button" class="btn pri" id="methodSave">Gem opskrift</button></div></div>
-  </div>
   <label for="rDay">Hvilken dag?</label><select id="rDay"></select>
   <button type="button" class="btn pri wide" id="rAdd">Læg i madplanen</button>
   <h3>Hvad synes du?</h3>
@@ -371,6 +372,12 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <button type="button" class="btn wide" id="buyBtn"></button></div>
   <div id="ingEdit" hidden><label for="ingText">Én ingrediens pr. linje</label><textarea id="ingText" rows="9" autocomplete="off"></textarea>
     <div class="row"><button type="button" class="btn" id="ingCancel">Annuller</button><button type="button" class="btn pri" id="ingSave">Gem listen</button></div></div>
+  <button type="button" class="btn pri wide" id="showMethod" aria-expanded="false">Vis opskrift</button>
+  <div id="method" hidden><div id="methodBody"></div>
+    <button type="button" class="btn" id="editMethod">✎ Ret opskrift</button>
+    <div id="methodEdit" hidden><label for="methodText">Jeres opskrift</label><textarea id="methodText" rows="12"></textarea>
+      <div class="row"><button type="button" class="btn" id="methodCancel">Annuller</button><button type="button" class="btn pri" id="methodSave">Gem opskrift</button></div></div>
+  </div>
   <div class="row"><button type="button" class="btn danger" id="rDel">Slet ret</button><button type="button" class="btn" data-close style="margin-left:auto">Luk</button></div>
 </dialog>
 
@@ -506,7 +513,9 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 <div id="toast" hidden><span></span><button>Fortryd</button></div>
 
 <script>
-const ZONES=[['fridge','Køleskab'],['freezer','Fryser'],['pantry','Bryggers'],['breakfast','Morgenmad']];
+const ZONES=[['fridge','Køleskab'],['freezer','Fryser'],['pantry','Bryggers'],['breakfast','Morgenmad'],['shed','Skuret']];
+const CLOSED_KEY='voresmad-closed';let closed=new Set();try{closed=new Set(JSON.parse(localStorage.getItem(CLOSED_KEY))||[])}catch(e){}
+function setClosed(z,v){v?closed.add(z):closed.delete(z);try{localStorage.setItem(CLOSED_KEY,JSON.stringify([...closed]))}catch(e){}}
 const KEY='voresmad-v1';
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -621,9 +630,13 @@ function render(){
     const shown=state.items.filter(i=>(!catShown||catOf(i)===catShown)&&i.name.toLowerCase().includes(q));
     $('#zones').replaceChildren(...ZONES.filter(([z])=>!(catShown||q)||shown.some(i=>i.zone===z)).map(([z,label])=>{
       const s=el('section','zone');s.id='zone-'+z;
-      const h=el('h2'),add=el('button','add','+');add.setAttribute('aria-label','Tilføj i '+label);add.onclick=()=>openItem(null,z);
-      h.append(el('span',null,label),add);s.append(h);
+      const h=el('h2'),add=el('button','add','+');add.setAttribute('aria-label','Tilføj i '+label);add.onclick=()=>{setClosed(z,false);render();openItem(null,z)};
       const list=shown.filter(i=>i.zone===z).sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999')||a.name.localeCompare(b.name,'da'));
+      const open=!!(catShown||q)||!closed.has(z),fold=el('button','fold');s.classList.toggle('closed',!open);
+      fold.setAttribute('aria-expanded',open);fold.append(el('i','chev'),el('span',null,label),el('small',null,String(list.length)));
+      fold.onclick=()=>{if(catShown||q)return;setClosed(z,!closed.has(z));render();document.querySelector('#zone-'+z+' .fold').focus({preventScroll:true})};
+      h.append(fold,add);s.append(h);
+      if(!open)return s;
       list.forEach(i=>{
         const c=el('div','item'),b=el('button','body');c.dataset.id=i.id;b.onclick=()=>openItem(i);c.append(b);
         b.append(el('div','name',i.name));
@@ -781,6 +794,7 @@ $('#itemForm').onsubmit=e=>{
   const n=num($('#iQty').value);
   const data={name,n,unit:$('#iUnit').value,qty:n==null?editing?.qty||'':'',exp:$('#iExp').value,zone:$('#iZone').value,cat:$('#iCat').value};
   if(catShown&&data.cat!==catShown)catShown='';
+  setClosed(data.zone,false);
   if(editing&&data.exp!==editing.exp){delete editing.opened;delete editing.origExp;delete editing.level} /* ny dato tastet i hånden */
   editing?Object.assign(editing,data):state.items.push({id:uid(),...data});
   window.scanRemember?.(data);
