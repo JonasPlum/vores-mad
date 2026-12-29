@@ -304,6 +304,23 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 .cookNav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cookNav .btn{min-height:60px;font-size:19px}
 #timerPill{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:30}
+.split{display:grid;grid-template-columns:76px 1fr 44px;gap:8px;align-items:end;margin-top:8px}
+.split label{margin:0;min-width:0}.split input{width:100%;min-width:0}
+.split .x{min-height:48px;border:0;background:none;color:inherit;font-size:24px}
+#addSplit{margin-top:10px}
+#editDlg{width:min(96vw,640px);max-height:92dvh;padding:18px}
+#editDlg[open]{display:flex;flex-direction:column;gap:12px}
+#editDlg h2{margin:0}
+#edBody{flex:1;min-height:0;overflow-y:auto;padding:2px}
+#edBody h3{margin:14px 0 2px}#edBody h3:first-child{margin-top:0}
+.er{display:flex;gap:6px;align-items:flex-start;margin-top:8px}
+.er>span{flex:none;width:22px;padding-top:12px;text-align:right;font-weight:700}
+.er textarea{flex:1;min-width:0;min-height:48px;resize:none;overflow:hidden;font:inherit;font-size:17px;line-height:1.4;padding:11px 12px}
+.er button{flex:none;width:40px;min-height:48px;padding:0;border:0;background:none;color:inherit;font-size:22px}
+.er button:disabled{opacity:.25}
+.addRow{margin-top:10px}
+.edFoot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.edFoot .btn{min-height:52px}
 </style>
 <link rel="stylesheet" href="themes.css">
 <script>try{const t=localStorage.getItem("voresmad-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -333,7 +350,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 30</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 31</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -395,15 +412,11 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <div id="voteBox" class="votes"><button type="button" class="btn" id="voteYes">♥ Ja tak</button><button type="button" class="btn" id="voteNo">Nej tak</button></div>
   <p class="meta" id="voteList" aria-live="polite"></p>
   <div class="ingHead"><h3>Ingredienser</h3><button type="button" class="btn" id="editIng">✎ Ret</button></div>
-  <div id="ingView"><div id="ingList"></div>
+  <div id="ingView"><p class="meta">Sæt flueben ved det, I har hjemme. Resten kan skrives på indkøbslisten.</p><div id="ingList"></div>
   <button type="button" class="btn wide" id="buyBtn"></button></div>
-  <div id="ingEdit" hidden><label for="ingText">Én ingrediens pr. linje</label><textarea id="ingText" rows="9" autocomplete="off"></textarea>
-    <div class="row"><button type="button" class="btn" id="ingCancel">Annuller</button><button type="button" class="btn pri" id="ingSave">Gem listen</button></div></div>
   <button type="button" class="btn pri wide" id="showMethod" aria-expanded="false">Vis opskrift</button>
   <div id="method" hidden><button type="button" class="btn pri wide" id="cookBtn">Start madlavning</button><div id="methodBody"></div>
     <button type="button" class="btn" id="editMethod">✎ Ret opskrift</button>
-    <div id="methodEdit" hidden><label for="methodText">Jeres opskrift</label><textarea id="methodText" rows="12"></textarea>
-      <div class="row"><button type="button" class="btn" id="methodCancel">Annuller</button><button type="button" class="btn pri" id="methodSave">Gem opskrift</button></div></div>
   </div>
   <div class="row"><button type="button" class="btn danger" id="rDel">Slet ret</button><button type="button" class="btn" data-close style="margin-left:auto">Luk</button></div>
 </dialog>
@@ -411,7 +424,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 <dialog id="newDlg"><form method="dialog" id="newForm">
   <h2>Ny ret</h2>
   <label for="nName">Navn</label><input id="nName" required autocomplete="off">
-  <label for="nIng">Ingredienser, adskilt med komma</label><input id="nIng" autocomplete="off" placeholder="fx kylling, ris, fløde">
+  <label>Ingredienser</label><div id="nIng"></div>
   <label>Kategorier</label><div class="chips" id="nTags"></div>
   <div class="row"><button type="button" class="btn" data-close>Annuller</button><button class="btn pri">Gem ret</button></div>
 </form></dialog>
@@ -431,6 +444,12 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <div id="marketList"></div>
 </main>
 
+<dialog id="editDlg">
+  <h2 id="edTitle"></h2>
+  <div id="edBody"></div>
+  <button type="button" class="btn" id="edReset">Tilbage til originalen</button>
+  <div class="edFoot"><button type="button" class="btn" id="edCancel">Annuller</button><button type="button" class="btn pri" id="edSave">Gem</button></div>
+</dialog>
 <dialog id="cookDlg">
   <div class="cookTop"><h2 id="cookName"></h2><button type="button" class="btn" data-close>Luk</button></div>
   <div class="cookTop"><b id="cookCount"></b><button type="button" class="btn" id="cookIngBtn" aria-expanded="false">Ingredienser</button></div>
@@ -467,6 +486,8 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <label for="iCat">Kategori</label><select id="iCat"></select>
   <label for="iZone">Placering</label><select id="iZone"></select>
   <label for="iExp">Udløbsdato (valgfri)</label><input id="iExp" type="date">
+  <div id="splitRows"></div>
+  <button type="button" class="btn wide" id="addSplit">+ Del op: anden udløbsdato</button>
   <button type="button" class="btn" id="iNext" style="width:100%;margin-top:16px" hidden>Gem og scan næste</button>
   <div class="row">
     <button type="button" class="btn danger" id="iDel">Brugt op / slet</button>
@@ -852,7 +873,16 @@ $('#lineForm').onsubmit=e=>{
 /* Madvarer */
 ZONES.forEach(([v,l])=>$('#iZone').append(new Option(l,v)));
 Object.keys(UNITS).forEach(u=>$('#iUnit').append(new Option(u,u)));
+function addSplit(){
+  const row=el('div','split'),q=el('input'),d=el('input'),x=el('button','x','×'),a=el('label',null,'Antal'),b=el('label',null,'Udløber');
+  const main=num($('#iQty').value);
+  q.inputMode='decimal';q.value='1';d.type='date';x.type='button';x.setAttribute('aria-label','Fjern denne dato');
+  if(main>1){$('#iQty').value=String(round(main-1)).replace('.',',');row.dataset.took='1'}
+  x.onclick=()=>{const m=num($('#iQty').value),n=num(q.value);if(row.dataset.took&&m!=null&&n!=null)$('#iQty').value=String(round(m+n)).replace('.',',');row.remove()};
+  a.append(q);b.append(d);row.append(a,b,x);$('#splitRows').append(row);d.focus();
+}
 function openItem(item,zone){
+  $('#splitRows').replaceChildren();
   window.scanReset?.();fromShop=null;editing=item;$('#itemTitle').textContent=item?'Ret madvare':'Ny madvare';
   $('#iName').value=item?.name||'';$('#iQty').value=item?.n!=null?String(item.n).replace('.',','):'';$('#iUnit').value=item?.unit||'stk';$('#iExp').value=item?.exp||'';
   $('#iZone').value=item?.zone||zone;catPicked=!!item?.cat;$('#iCat').value=item?catOf(item):catShown||'Andet';$('#iDel').hidden=!item;$('#itemDlg').showModal();
@@ -864,11 +894,15 @@ $('#itemForm').onsubmit=e=>{
   if(catShown&&data.cat!==catShown)catShown='';
   setClosed(data.zone,false);
   if(editing&&data.exp!==editing.exp){delete editing.opened;delete editing.origExp;delete editing.level} /* ny dato tastet i hånden */
+  const extra=[...$('#splitRows').children].map(r=>{const[q,d]=r.querySelectorAll('input');return{n:num(q.value),exp:d.value}}).filter(x=>x.n>0);
   editing?Object.assign(editing,data):state.items.push({id:uid(),...data});
+  const first=editing||state.items.at(-1);
+  extra.forEach(x=>state.items.push({id:uid(),...data,qty:'',n:x.n,exp:x.exp,store:fromShop?fromShop.store||'':first.store||'',price:fromShop?fromShop.price??null:first.price??null}));
   window.scanRemember?.(data);
-  if(fromShop){const t=editing||state.items.at(-1);t.store=fromShop.store||'';t.price=fromShop.price??null;state.shop=state.shop.filter(x=>x!==fromShop);fromShop=null}
+  if(fromShop){const t=first;t.store=fromShop.store||'';t.price=fromShop.price??null;state.shop=state.shop.filter(x=>x!==fromShop);fromShop=null}
   commit();
 };
+$('#addSplit').onclick=addSplit;
 $('#iDel').onclick=()=>{
   const item=editing;state.items=state.items.filter(i=>i!==item);const added=restock([item]);$('#itemDlg').close();commit();
   toast(item.name+' fjernet'+(added.length?' og skrevet på listen':''),()=>{state.items.push(item);state.shop=state.shop.filter(x=>!added.includes(x.id));commit()});

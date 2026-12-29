@@ -54,20 +54,24 @@ function vote(val){
   if(state.codes[key]?.v===val)delete state.codes[key];else state.codes[key]={r:current.id,who:me(),v:val};
   commit();drawVotes();
 }
+/* Flueben = det har vi hjemme. Jeres egne flueben huskes, så længe retten er åben. */
+let marks=new Map();
 function drawIngredients(){
   const onList=n=>state.shop.some(x=>!x.got&&x.name.toLowerCase()===n.toLowerCase());
   $('#ingList').replaceChildren(...current.ing.map(n=>{
-    const item=have(n),row=el('label','check ing'),c=el('input');c.type='checkbox';c.value=n;
-    c.checked=!item&&!BASIC.includes(n)&&!onList(n);c.disabled=!!item||onList(n);
-    row.append(c,el('span',null,n[0].toUpperCase()+n.slice(1)),el('small',null,item?'har I':onList(n)?'på listen':''));
-    c.onchange=countBuy;return row;
+    const item=have(n),listed=onList(n),row=el('label','check ing'),c=el('input'),note=el('small');c.type='checkbox';c.value=n;
+    c.checked=!listed&&(marks.get(n)??(!!item||BASIC.includes(n)));c.disabled=listed;
+    const tell=()=>note.textContent=listed?'på listen':!c.checked?'skal købes':item?'i Madvarer':'';
+    row.append(c,el('span',null,n[0].toUpperCase()+n.slice(1)),note);tell();
+    c.onchange=()=>{marks.set(n,c.checked);tell();countBuy()};return row;
   }));
   countBuy();
 }
-function countBuy(){const n=$('#ingList').querySelectorAll('input:checked').length;$('#buyBtn').disabled=!n;$('#buyBtn').textContent=n?`Skriv ${n} på indkøbslisten`:'Intet valgt til indkøb'}
+const missing=()=>[...$('#ingList').querySelectorAll('input:not(:checked):not(:disabled)')];
+function countBuy(){const n=missing().length;$('#buyBtn').disabled=!n;$('#buyBtn').textContent=n?`Skriv ${n} på indkøbslisten`:$('#ingList').querySelector('input:disabled')?'Resten står på listen':'I har det hele'}
 function openRecipe(r){
-  current=r;$('#rTitle').textContent=r.name;$('#rTags').textContent=[...r.tags].map(t=>TAGS[t]).join(', ');
-  $('#rDel').textContent=state.codes['x-'+r.id]?'Gendan ret':'Slet ret';closeEdit();
+  current=r;marks=new Map();$('#rTitle').textContent=r.name;$('#rTags').textContent=[...r.tags].map(t=>TAGS[t]).join(', ');
+  $('#rDel').textContent=state.codes['x-'+r.id]?'Gendan ret':'Slet ret';
   const days=Array.from({length:28},(_,n)=>addDays(new Date(),n));
   $('#rDay').replaceChildren(...days.map((d,n)=>{
     const key=iso(d),taken=(state.plan[key]||[]).map(x=>x.name).join(', ');
@@ -84,7 +88,7 @@ $('#rAdd').onclick=()=>{
   toast(`${current.name} er lagt i madplanen`,()=>{state.plan[day]=state.plan[day].filter(d=>d.id!==dish.id);commit()});
 };
 $('#buyBtn').onclick=()=>{
-  const names=[...$('#ingList').querySelectorAll('input:checked')].map(c=>c.value);
+  const names=missing().map(c=>c.value);
   names.forEach(n=>state.shop.push({id:uid(),name:n[0].toUpperCase()+n.slice(1),store:'',price:null,count:1,got:false}));
   commit();drawIngredients();
 };
@@ -100,45 +104,84 @@ $('#rDel').onclick=()=>{
 
 /* Opskrift. Jeres egen tekst (o-) går forud for den medfølgende. */
 const builtIn=()=>window.STEPS[current.name]&&!current.own?window.STEPS[current.name]:null;
-function drawMethod(){
-  const own=state.codes['o-'+current.id]?.text,base=builtIn(),body=$('#methodBody');
-  $('#methodEdit').hidden=true;$('#editMethod').hidden=false;body.hidden=false;
-  $('#editMethod').textContent=own||base?'✎ Ret opskrift':'+ Skriv opskrift';
-  if(own){body.replaceChildren(el('div','own',own));return}
-  if(!base){body.replaceChildren(el('p','empty','Der er ingen opskrift endnu.'));return}
-  const list=(tag,items)=>{const l=el(tag);l.append(...items.map(t=>el('li',null,t)));return l};
-  /* kommaer i parentes og decimaltal må ikke dele en ingrediens */
-  body.replaceChildren(el('h4',null,'Til 2 personer'),list('ul',base[0].split(/, (?![^(]*\))/)),el('h4',null,'Sådan gør I'),list('ol',base[1]));
+/* Egen opskrift: {ing,steps}. Ældre rettelser er gemt som én tekst. */
+function ownMethod(){
+  const o=state.codes['o-'+current.id];if(!o)return null;
+  if(o.text==null)return{ing:o.ing||[],steps:o.steps||[]};
+  const lines=t=>t.split(/\n+/).map(s=>s.trim()).filter(Boolean),[head,...rest]=o.text.split(/\n\s*\n/);
+  return rest.length&&!head.includes('\n')?{ing:head.split(/, (?![^(]*\))/),steps:lines(rest.join('\n'))}:{ing:[],steps:lines(o.text)};
 }
-function showMethod(on){$('#cookBtn').hidden=!(builtIn()||state.codes['o-'+current.id]?.text);$('#method').hidden=!on;$('#showMethod').setAttribute('aria-expanded',on);$('#showMethod').textContent=on?'Skjul opskrift':'Vis opskrift'}
+const method=()=>{const own=ownMethod(),base=builtIn();return own||(base?{ing:base[0].split(/, (?![^(]*\))/),steps:base[1]}:null)};
+function drawMethod(){
+  const m=method(),body=$('#methodBody');
+  $('#editMethod').textContent=m?'✎ Ret opskrift':'+ Skriv opskrift';
+  if(!m){body.replaceChildren(el('p','empty','Der er ingen opskrift endnu.'));return}
+  const list=(tag,items)=>{const l=el(tag);l.append(...items.map(t=>el('li',null,t)));return l};
+  body.replaceChildren(...(m.ing.length?[el('h4',null,'Til 2 personer'),list('ul',m.ing)]:[]),...(m.steps.length?[el('h4',null,'Sådan gør I'),list('ol',m.steps)]:[]));
+}
+function showMethod(on){$('#cookBtn').hidden=!method()?.steps.length;$('#method').hidden=!on;$('#showMethod').setAttribute('aria-expanded',on);$('#showMethod').textContent=on?'Skjul opskrift':'Vis opskrift'}
 $('#showMethod').onclick=()=>{const on=$('#method').hidden;showMethod(on);if(on)$('#showMethod').scrollIntoView({block:'start',behavior:'smooth'})};
-$('#editMethod').onclick=()=>{
-  const base=builtIn();
-  $('#methodText').value=state.codes['o-'+current.id]?.text??(base?`${base[0]}\n\n${base[1].join('\n')}`:'');
-  $('#methodEdit').hidden=false;$('#methodBody').hidden=true;$('#editMethod').hidden=true;
-};
-$('#methodCancel').onclick=drawMethod;
-$('#methodSave').onclick=()=>{
-  const text=$('#methodText').value.trim(),key='o-'+current.id;
-  if(text)state.codes[key]={text};else delete state.codes[key];
-  commit();drawMethod();
-};
+/* Redigering: én linje pr. felt. Enter giver en ny linje, indsat tekst med flere linjer deles op. */
+function rowList(box,values,{add,hint,numbered}){
+  const list=el('div'),plus=el('button','btn addRow','+ '+add);plus.type='button';
+  const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+  const renum=()=>[...list.children].forEach((r,i)=>{if(numbered){r.firstChild.textContent=i+1;r.querySelector('.up').disabled=!i}});
+  const make=(value,after)=>{
+    const row=el('div','er'),t=el('textarea'),x=el('button',null,'×');t.rows=1;t.value=value;t.placeholder=hint;t.setAttribute('aria-label',hint);x.type='button';x.setAttribute('aria-label','Slet linjen');
+    if(numbered){const up=el('button','up','↑');up.type='button';up.setAttribute('aria-label','Flyt op');up.onclick=()=>{row.previousElementSibling?.before(row);renum()};row.append(el('span'),t,up,x)}else row.append(t,x);
+    t.oninput=()=>grow(t);
+    t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();make('',row).focus()}};
+    t.onpaste=e=>{
+      const parts=(e.clipboardData?.getData('text')||'').split(/\n+/).map(s=>s.trim()).filter(Boolean);if(parts.length<2)return;
+      e.preventDefault();let last=row;if(!t.value){t.value=parts.shift();grow(t)}parts.forEach(p=>last=make(p,last).parentElement);
+    };
+    x.onclick=()=>{row.remove();if(!list.children.length)make('');renum()};
+    after?after.after(row):list.append(row);renum();grow(t);return t;
+  };
+  plus.onclick=()=>make('').focus();
+  box.append(list,plus);
+  (values.length?values:['']).forEach(v=>make(v));
+  return{get:()=>[...list.querySelectorAll('textarea')].map(t=>t.value.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean),fit:()=>list.querySelectorAll('textarea').forEach(grow)};
+}
+let edit;
+function openEditor(title,sections,canReset,save,reset){
+  const body=$('#edBody');body.replaceChildren();$('#edTitle').textContent=title;
+  const lists=sections.map(s=>{body.append(el('h3',null,s.title));if(s.note)body.append(el('p','meta',s.note));return rowList(body,s.values,s)});
+  const read=()=>lists.map(l=>l.get()),before=JSON.stringify(read());
+  edit={dirty:()=>JSON.stringify(read())!==before,save:()=>save(read()),reset};
+  $('#edReset').hidden=!canReset;$('#editDlg').showModal();body.scrollTop=0;lists.forEach(l=>l.fit());
+}
+const closeEditor=()=>{if(!edit.dirty()||confirm('Vil I lukke uden at gemme?'))$('#editDlg').close()};
+$('#edCancel').onclick=closeEditor;
+$('#editDlg').addEventListener('cancel',e=>{e.preventDefault();closeEditor()});
+$('#edSave').onclick=()=>{edit.save();$('#editDlg').close();toast('Rettelsen er gemt')};
+$('#edReset').onclick=()=>{if(confirm('Vil I slette jeres rettelse og få originalen tilbage?')){edit.reset();$('#editDlg').close()}};
 
-/* Ret ingredienser */
-function closeEdit(){$('#ingEdit').hidden=true;$('#ingView').hidden=false}
-$('#editIng').onclick=()=>{$('#ingText').value=current.ing.join('\n');$('#ingView').hidden=true;$('#ingEdit').hidden=false;$('#ingText').focus()};
-$('#ingCancel').onclick=closeEdit;
-$('#ingSave').onclick=()=>{
-  const ing=[...new Set($('#ingText').value.split(/[,\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean))];
-  state.codes['e-'+current.id]={ing};current={...current,ing};commit();closeEdit();drawIngredients();
+$('#editIng').onclick=()=>{
+  const id=current.id,key='e-'+id;
+  const apply=()=>{commit();current=all(!!state.codes['x-'+id]).find(r=>r.id===id);drawIngredients()};
+  openEditor('Ret ingredienser',[{title:current.name,note:'Kun navnene. De bruges til fluebenene og indkøbslisten.',values:current.ing,add:'Tilføj ingrediens',hint:'Fx løg'}],
+    !current.own&&!!state.codes[key],
+    ([v])=>{const ing=[...new Set(v.map(s=>s.toLowerCase()))];if(!ing.length&&!current.own)delete state.codes[key];else state.codes[key]={ing};apply()},
+    ()=>{delete state.codes[key];apply()});
+};
+$('#editMethod').onclick=()=>{
+  const m=method()||{ing:[],steps:[]},key='o-'+current.id,apply=()=>{commit();drawMethod();showMethod(true)};
+  openEditor('Ret opskrift',[
+    {title:'Mængder til 2 personer',values:m.ing,add:'Tilføj mængde',hint:'Fx 2 dl fløde'},
+    {title:'Sådan gør I',values:m.steps,add:'Tilføj trin',hint:'Beskriv trinnet',numbered:true}],
+    !!builtIn()&&!!state.codes[key],
+    ([ing,steps])=>{if(ing.length||steps.length)state.codes[key]={ing,steps};else delete state.codes[key];apply()},
+    ()=>{delete state.codes[key];apply()});
 };
 
 /* Egen ret */
 Object.entries(TAGS).forEach(([k,t])=>{const b=el('button',null,t);b.type='button';b.dataset.t=k;b.setAttribute('aria-pressed',false);b.onclick=()=>{const on=b.classList.toggle('on');b.setAttribute('aria-pressed',on)};$('#nTags').append(b)});
-$('#newRecipe').onclick=()=>{$('#newForm').reset();$('#nTags').querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});$('#newDlg').showModal()};
+let newIng;
+$('#newRecipe').onclick=()=>{$('#newForm').reset();$('#nIng').replaceChildren();newIng=rowList($('#nIng'),[],{add:'Tilføj ingrediens',hint:'Fx løg'});$('#nTags').querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});$('#newDlg').showModal()};
 $('#newForm').onsubmit=e=>{
   const name=$('#nName').value.trim();if(!name){e.preventDefault();return}
-  const ing=$('#nIng').value.split(/[,\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const ing=[...new Set(newIng.get().map(s=>s.toLowerCase()))];
   state.codes['r-'+uid()]={name,ing,tags:[...$('#nTags').querySelectorAll('.on')].map(b=>b.dataset.t).join('')};
   filter='own';$('#bankFilter').value='own';query='';$('#bankSearch').value='';commit();
 };
@@ -219,12 +262,11 @@ function drawTimers(){
   if(!timers.length){clearInterval(tick);tick=null}
 }
 function startCooking(){
-  const own=state.codes['o-'+current.id]?.text,base=builtIn();
-  const list=own?own.split(/\n+/).map(s=>s.trim()).filter(Boolean):base?base[1]:[];
+  const m=method(),list=m?.steps||[];
   if(!list.length)return;
   if(cookId!==current.id||list.join()!==steps.join()){at=0;cookId=current.id}
   steps=list;$('#cookName').textContent=current.name;
-  const ing=!own&&base?base[0].split(/, (?![^(]*\))/):current.ing;
+  const ing=m.ing.length?m.ing:current.ing;
   $('#cookIng').replaceChildren(...ing.map(t=>el('li',null,t)));$('#cookIng').hidden=true;$('#cookIngBtn').setAttribute('aria-expanded',false);
   $('#recipeDlg').close();drawStep();$('#cookDlg').showModal();drawTimers();keepAwake();
 }
