@@ -1,5 +1,5 @@
 // Henter altid nyeste version, når der er net - ellers den gemte kopi.
-const CACHE='voresmad-v18';
+const CACHE='voresmad-v19';
 const FILES=['./','index.html','logo.png','sync.js','themes.js','recipes.js','recipes-data.js','recipes-steps.js','themes.css','scan.js','zxing.js','firebase-config.js','manifest.webmanifest','icon-v2-180.png','icon-v2-512.png','icon-v2-maskable.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));

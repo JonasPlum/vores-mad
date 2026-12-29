@@ -283,6 +283,27 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 .buy span{flex:1;min-width:0;font-size:22px;font-weight:700;overflow-wrap:anywhere}
 .buy b{flex:none;font-size:19px}
 .buy.got{opacity:.55}.buy.got i{background:var(--green);color:var(--card)}.buy.got span{text-decoration:line-through}
+#soonBox{width:100%;max-width:960px;background:var(--card);color:var(--ink);border-radius:22px;padding:12px 16px 4px;box-shadow:0 0 0 1px var(--line)}
+#soonBox h2{font-size:17px;margin:0 0 2px}
+#soonList button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:4px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}
+#soonList button:first-child{border-top:0}
+#soonList span:first-child{font-weight:600;min-width:0;overflow-wrap:anywhere}
+#soonList .badge{margin:0;flex:none}
+.open.staple{grid-column:1/-1}
+#staples summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+#staples .chips button{min-height:44px}
+#cookDlg{width:min(96vw,720px);height:94vh;height:94dvh;max-height:94dvh;margin:auto;padding:18px}
+#cookDlg[open]{display:flex;flex-direction:column;gap:12px}
+.cookTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cookTop h2{margin:0;font-size:20px}
+#cookBody{flex:1;min-height:0;overflow-y:auto}
+#cookStep{font-size:clamp(24px,6vw,36px);line-height:1.4;font-weight:600;margin:8px 0 18px}
+#cookIng li{font-size:19px;line-height:1.7}
+#cookSet,#cookTimers{display:flex;flex-wrap:wrap;gap:8px}
+#cookTimers .ringing{background:#c0341d;color:#fff}
+.cookNav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cookNav .btn{min-height:60px;font-size:19px}
+#timerPill{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:30}
 </style>
 <link rel="stylesheet" href="themes.css">
 <script>try{const t=localStorage.getItem("voresmad-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -292,6 +313,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 
 <main id="home" class="screen">
   <div class="masthead"><h1><span class="logo" role="img" aria-label="Vores Mad"></span></h1><p id="today"></p></div>
+  <section id="soonBox" hidden><h2>Udløber snart</h2><div id="soonList"></div></section>
   <div class="tiles">
     <button class="tile t1" data-go="food">
       <svg class="art" viewBox="0 0 160 200" aria-hidden="true"><rect x="30" y="8" width="100" height="180" rx="18"/><path d="M30 76H130M48 36v22M48 96v34M46 188v8M114 188v8"/><circle class="pop" cx="100" cy="112" r="13"/><path d="M100 99q2-9 10-10"/></svg>
@@ -311,7 +333,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   </div>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 29</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 30</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -344,6 +366,11 @@ dialog h3{margin:20px 0 6px;font-size:18px}
     </form>
     <div id="shopList"></div>
     <button class="btn" id="clearGot">Fjern købte</button>
+    <details id="staples"><summary id="stapleSum">Faste varer</summary>
+      <p class="meta">De kommer selv på listen, når I ikke har flere.</p>
+      <div class="chips" id="stapleList"></div>
+      <form class="amount" id="stapleForm"><input id="stapleName" autocomplete="off" placeholder="Fx mælk" aria-label="Ny fast vare"><button class="btn">Tilføj</button></form>
+    </details>
   </div>
 </main>
 
@@ -373,7 +400,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <div id="ingEdit" hidden><label for="ingText">Én ingrediens pr. linje</label><textarea id="ingText" rows="9" autocomplete="off"></textarea>
     <div class="row"><button type="button" class="btn" id="ingCancel">Annuller</button><button type="button" class="btn pri" id="ingSave">Gem listen</button></div></div>
   <button type="button" class="btn pri wide" id="showMethod" aria-expanded="false">Vis opskrift</button>
-  <div id="method" hidden><div id="methodBody"></div>
+  <div id="method" hidden><button type="button" class="btn pri wide" id="cookBtn">Start madlavning</button><div id="methodBody"></div>
     <button type="button" class="btn" id="editMethod">✎ Ret opskrift</button>
     <div id="methodEdit" hidden><label for="methodText">Jeres opskrift</label><textarea id="methodText" rows="12"></textarea>
       <div class="row"><button type="button" class="btn" id="methodCancel">Annuller</button><button type="button" class="btn pri" id="methodSave">Gem opskrift</button></div></div>
@@ -404,11 +431,22 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <div id="marketList"></div>
 </main>
 
+<dialog id="cookDlg">
+  <div class="cookTop"><h2 id="cookName"></h2><button type="button" class="btn" data-close>Luk</button></div>
+  <div class="cookTop"><b id="cookCount"></b><button type="button" class="btn" id="cookIngBtn" aria-expanded="false">Ingredienser</button></div>
+  <div id="cookBody"><ul id="cookIng" hidden></ul><p id="cookStep" aria-live="polite"></p><div id="cookSet"></div></div>
+  <div id="cookTimers"></div>
+  <div class="cookNav"><button type="button" class="btn" id="cookPrev">‹ Forrige</button><button type="button" class="btn pri" id="cookNext">Næste ›</button></div>
+</dialog>
+<button type="button" class="btn pri" id="timerPill" hidden></button>
+
 <dialog id="doneDlg"><form method="dialog" id="doneForm">
   <h2 id="doneTitle"></h2>
-  <p>Hvor meget har I brugt? Det trækkes fra Madvarer. Skriv 0, hvis I ikke har brugt noget.</p>
+  <p id="doneHint">Hvor meget har I brugt? Det trækkes fra Madvarer. Skriv 0, hvis I ikke har brugt noget.</p>
   <div id="doneList"></div>
   <label class="check" style="border-top:1px solid var(--line);margin-top:8px"><input type="checkbox" id="toShop">Skriv det opbrugte på indkøbslisten</label>
+  <label class="check"><input type="checkbox" id="keepRest">Gem rester</label>
+  <div id="restFields" hidden><label for="restCount">Hvor meget?</label><select id="restCount"></select><label for="restZone">Hvor?</label><select id="restZone"><option value="freezer">Fryser (holder 3 måneder)</option><option value="fridge">Køleskab (holder 3 dage)</option></select></div>
   <div class="row"><button type="button" class="btn" data-close>Annuller</button><button class="btn pri">Spist ✓</button></div>
 </form></dialog>
 
@@ -455,6 +493,7 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   </fieldset>
   <div class="row">
     <button type="button" class="btn danger" id="dDel">Slet</button>
+    <button type="button" class="btn" id="dRecipe" hidden>Opskrift</button>
     <button type="button" class="btn" data-close>Annuller</button>
     <button class="btn pri">Gem</button>
   </div>
@@ -616,6 +655,12 @@ function render(){
     $('#today').textContent=new Date().toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
     const n=state.items.filter(i=>i.exp&&daysLeft(i.exp)<=3).length;
     $('#soonText').textContent=n?`${n} udløber snart eller er udløbet`:'';
+    const next=state.items.filter(i=>i.exp).sort((a,b)=>a.exp.localeCompare(b.exp)||a.name.localeCompare(b.name,'da')).slice(0,4);
+    $('#soonBox').hidden=!next.length;
+    $('#soonList').replaceChildren(...next.map(i=>{
+      const b=el('button'),[k,t]=openedText(i.exp);b.type='button';b.append(el('span',null,i.name),el('span','badge '+k,t.replace('Udløber - ','')));
+      b.onclick=()=>openItem(i);return b;
+    }));
     const t=state.plan[iso(new Date())];
     $('#todayText').textContent=t&&t.length?'I dag: '+t.map(d=>d.name).join(', '):'';
     const m=state.shop.filter(x=>!x.got).length;
@@ -649,7 +694,9 @@ function render(){
         const op=el('button','open'+(i.opened?' on':''),i.opened?'Åbnet ✓':'Åbn');op.setAttribute('aria-label',(i.opened?'Ret åbning af ':'Marker som åbnet: ')+i.name);op.onclick=()=>openOpened(i);
         const listed=onList(i.name),again=el('button','open again',listed?'På listen ✓':'Køb igen');
         again.disabled=listed;again.setAttribute('aria-label',(listed?'Står allerede på indkøbslisten: ':'Køb igen: ')+i.name);again.onclick=()=>buyAgain(i);
-        acts.append(op,again);panel.append(acts);
+        const fast=el('button','open staple'+(isStaple(i.name)?' on':''),isStaple(i.name)?'Fast vare ✓':'Gør til fast vare');
+        fast.setAttribute('aria-pressed',isStaple(i.name));fast.onclick=()=>{setStaple(i.name,!isStaple(i.name));commit()};
+        acts.append(op,again,fast);panel.append(acts);
         if(i.opened){
           const lv=el('div','level');lv.setAttribute('role','group');lv.setAttribute('aria-label','Hvor fyldt er '+i.name);
           LEVELS.forEach(([v,t])=>{const x=el('button',v,t);x.setAttribute('aria-pressed',(i.level||'full')===v);x.onclick=()=>{i.level=v;commit()};lv.append(x)});
@@ -684,7 +731,7 @@ function render(){
       return sec;
     }));
   }
-  if(view==='shop')renderShop();
+  if(view==='shop'){renderShop();renderStaples()}
   if(view==='market')renderMarket();
   if(view==='bank')window.renderBank?.();
 }
@@ -697,10 +744,31 @@ function buyAgain(i){
   toast(i.name+' er på listen',()=>{state.shop=state.shop.filter(y=>y.id!==x.id);commit()});
 }
 
+/* Faste varer gemmes som f-poster i state.codes, så de deles mellem enhederne */
+const low=s=>s.trim().toLowerCase();
+const stapleKey=n=>'f-'+low(n).replace(/[^\p{L}\p{N}]+/gu,'-');
+const isStaple=n=>!!state.codes[stapleKey(n)];
+function setStaple(n,on){const k=stapleKey(n);if(on)state.codes[k]={name:n.trim()};else delete state.codes[k]}
+/* Sidste af en fast vare er væk: skriv den på listen. Giver de nye linjer tilbage, så det kan fortrydes. */
+function restock(gone){
+  const added=[];
+  gone.forEach(i=>{
+    if(!isStaple(i.name)||onList(i.name)||state.items.some(x=>low(x.name)===low(i.name)))return;
+    const x={id:uid(),name:i.name,store:i.store||'',price:i.price??null,count:1,got:false};state.shop.push(x);added.push(x.id);
+  });
+  return added;
+}
+function renderStaples(){
+  const list=Object.entries(state.codes).filter(([k])=>k.startsWith('f-')).map(([,v])=>v.name).sort((a,b)=>a.localeCompare(b,'da'));
+  $('#stapleSum').textContent=`Faste varer (${list.length})`;
+  $('#stapleList').replaceChildren(...list.map(n=>{const b=el('button',null,n+'  ×');b.type='button';b.setAttribute('aria-label','Fjern fast vare '+n);b.onclick=()=>{setStaple(n,false);commit();toast(n+' er ikke længere fast',()=>{setStaple(n,true);commit()})};return b}));
+}
+$('#stapleForm').onsubmit=e=>{e.preventDefault();const n=$('#stapleName').value.trim();if(!n)return;setStaple(n,true);$('#stapleName').value='';commit()};
+
 /* Butikstilstand: store knapper, og skærmen holdes tændt */
 let wake=null;
 async function keepAwake(){
-  if(view==='market'){if(!wake||wake.released)try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
+  if(view==='market'||window.cooking?.()){if(!wake||wake.released)try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
   else{wake?.release().catch(()=>{});wake=null}
 }
 function renderMarket(){
@@ -802,8 +870,8 @@ $('#itemForm').onsubmit=e=>{
   commit();
 };
 $('#iDel').onclick=()=>{
-  const item=editing;state.items=state.items.filter(i=>i!==item);$('#itemDlg').close();commit();
-  toast(item.name+' fjernet',()=>{state.items.push(item);commit()});
+  const item=editing;state.items=state.items.filter(i=>i!==item);const added=restock([item]);$('#itemDlg').close();commit();
+  toast(item.name+' fjernet'+(added.length?' og skrevet på listen':''),()=>{state.items.push(item);state.shop=state.shop.filter(x=>!added.includes(x.id));commit()});
 };
 
 /* Åbnede varer */
@@ -895,6 +963,7 @@ function openDish(day,dish){
   dishDay=day;editing=dish||null;
   $('#dishTitle').textContent=parse(day).toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
   $('#dName').value=dish?.name||'';$('#dDel').hidden=!dish;
+  const rec=dish&&window.findRecipe?.(dish.name);$('#dRecipe').hidden=!rec;$('#dRecipe').onclick=()=>{$('#dishDlg').close();window.showRecipe(rec)};
   picked=new Map((dish?linked(dish):[]).map(i=>[i.id,planned(dish,i)||{n:null,unit:i.unit}]));pickable=new Set(picked.keys());drawPick();
   quick=[];$('#qName').value='';$('#qPrice').value='';$('#qCount').value='1';drawQuick();
   $('#dishDlg').showModal();
@@ -915,8 +984,9 @@ let finishing;
 function finish(day,dish){
   finishing={day,dish};
   const items=linked(dish);
-  if(!items.length){complete(new Map(),false);return}
-  $('#doneTitle').textContent=dish.name;$('#toShop').checked=false;
+  $('#doneTitle').textContent=dish.name;$('#toShop').checked=false;$('#keepRest').checked=false;$('#restFields').hidden=true;
+  $('#restCount').value='2';$('#restZone').value='freezer';
+  $('#doneHint').hidden=!items.length;$('#toShop').parentElement.hidden=!items.length;
   finishing.rows=[];
   $('#doneList').replaceChildren(...items.map(i=>{
     if(i.n==null){
@@ -943,13 +1013,23 @@ function complete(usage,buy){
   });
   state.items=state.items.filter(i=>!used.includes(i));
   state.plan[day]=(state.plan[day]||[]).filter(d=>d!==dish);
+  let rest=null;
+  if($('#keepRest').checked){
+    const zone=$('#restZone').value,n=+$('#restCount').value;
+    rest={id:uid(),name:'Rester: '+dish.name.replace(/^Rester: /,''),n:null,unit:'stk',qty:n===1?'1 portion':n+' portioner',zone,cat:'Færdigretter',exp:iso(addDays(new Date(),zone==='freezer'?90:3))};
+    state.items.push(rest);
+  }
   if(buy)used.forEach(i=>{if(!state.shop.some(x=>!x.got&&x.name.toLowerCase()===i.name.toLowerCase())){const x={id:uid(),name:i.name,got:false};state.shop.push(x);added.push(x.id)}});
+  added.push(...restock(used));
   commit();
-  toast(dish.name+' er spist',()=>{
+  toast(dish.name+' er spist'+(rest?' – resten er gemt':''),()=>{
+    if(rest)state.items=state.items.filter(i=>i.id!==rest.id);
     before.forEach(({item,copy},id)=>{const now=state.items.find(i=>i.id===id);if(now)Object.assign(now,copy);else state.items.push(Object.assign(item,copy))});
     state.shop=state.shop.filter(x=>!added.includes(x.id));(state.plan[day]||=[]).push(dish);commit();
   });
 }
+[1,2,3,4].forEach(n=>$('#restCount').append(new Option(n===1?'1 portion':n+' portioner',n)));
+$('#keepRest').onchange=e=>{$('#restFields').hidden=!e.target.checked};
 $('#doneForm').onsubmit=()=>complete(new Map(finishing.rows.map(r=>r())),$('#toShop').checked);
 $('#shopForm').onsubmit=e=>{
   e.preventDefault();const d=readLine('s');if(!d.name)return;

@@ -110,7 +110,7 @@ function drawMethod(){
   /* kommaer i parentes og decimaltal må ikke dele en ingrediens */
   body.replaceChildren(el('h4',null,'Til 2 personer'),list('ul',base[0].split(/, (?![^(]*\))/)),el('h4',null,'Sådan gør I'),list('ol',base[1]));
 }
-function showMethod(on){$('#method').hidden=!on;$('#showMethod').setAttribute('aria-expanded',on);$('#showMethod').textContent=on?'Skjul opskrift':'Vis opskrift'}
+function showMethod(on){$('#cookBtn').hidden=!(builtIn()||state.codes['o-'+current.id]?.text);$('#method').hidden=!on;$('#showMethod').setAttribute('aria-expanded',on);$('#showMethod').textContent=on?'Skjul opskrift':'Vis opskrift'}
 $('#showMethod').onclick=()=>{const on=$('#method').hidden;showMethod(on);if(on)$('#showMethod').scrollIntoView({block:'start',behavior:'smooth'})};
 $('#editMethod').onclick=()=>{
   const base=builtIn();
@@ -177,5 +177,63 @@ $('#wheelDlg').addEventListener('close',()=>clearTimeout(spinning));
 $('#bankFilter').append(new Option('Alle retter',''),new Option('Vores matches','match'),new Option('Dem jeg har sagt ja til','mine'),new Option('Vores egne','own'),new Option('Slettede retter','hidden'),...Object.entries(TAGS).map(([k,t])=>new Option(t,k)));
 $('#bankFilter').onchange=e=>{filter=e.target.value;renderBank()};
 $('#bankSearch').oninput=e=>{query=e.target.value;renderBank()};
+/* Madlavningstilstand: ét trin ad gangen, minuture og tændt skærm */
+let steps=[],at=0,cookId,timers=[],tick,audio;
+window.findRecipe=name=>all().find(r=>r.name.toLowerCase()===name.trim().toLowerCase());
+window.showRecipe=r=>{openRecipe(r);showMethod(true);setTimeout(()=>$('#showMethod').scrollIntoView({block:'start'}),50)};
+window.cooking=()=>$('#cookDlg').open||timers.length>0;
+const times=text=>[...new Set([...text.matchAll(/(\d+(?:,\d+)?)(?:\s*-\s*\d+(?:,\d+)?)?\s*(min|timer|time)(?![a-zæøå])/g)].map(m=>Math.round(parseFloat(m[1].replace(',','.'))*(m[2]==='min'?1:60))))].filter(n=>n>0);
+const clock=s=>`${s>=3600?Math.floor(s/3600)+':':''}${String(Math.floor(s/60)%60).padStart(s>=3600?2:1,'0')}:${String(s%60).padStart(2,'0')}`;
+const minText=m=>m<60?m+' min':m%60?`${Math.floor(m/60)} t ${m%60} min`:m/60+(m===60?' time':' timer');
+function drawStep(){
+  $('#cookCount').textContent=`Trin ${at+1} af ${steps.length}`;$('#cookStep').textContent=steps[at];$('#cookBody').scrollTop=0;
+  $('#cookPrev').disabled=!at;$('#cookNext').textContent=at===steps.length-1?'Færdig ✓':'Næste ›';
+  const found=times(steps[at]);
+  $('#cookSet').replaceChildren(...(found.length?found:[5,10]).map(m=>{const b=el('button','btn','⏱ Start '+minText(m));b.type='button';b.onclick=()=>addTimer(m);return b}));
+}
+function addTimer(min){
+  try{audio||=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  timers.push({end:Date.now()+min*60000,label:`Trin ${at+1}`,dish:$('#cookName').textContent,rang:false});
+  tick||=setInterval(drawTimers,500);drawTimers();keepAwake();
+}
+function beep(){
+  navigator.vibrate?.([300,150,300]);if(!audio)return;
+  [0,.3,.6].forEach(d=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;o.frequency.value=880;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.23)});
+}
+const left=t=>Math.max(0,Math.ceil((t.end-Date.now())/1000));
+let shownTimers=[];
+function drawTimers(){
+  if(shownTimers.length!==timers.length||timers.some((t,i)=>shownTimers[i]?.t!==t)){
+    shownTimers=timers.map(t=>{const b=el('button','btn');b.type='button';b.onclick=()=>{timers=timers.filter(x=>x!==t);drawTimers();keepAwake()};return{t,b}});
+    $('#cookTimers').replaceChildren(...shownTimers.map(x=>x.b));
+  }
+  let ring=false;
+  shownTimers.forEach(({t,b})=>{
+    const s=left(t);
+    b.classList.toggle('ringing',!s);b.textContent=s?`${t.label}: ${clock(s)}  ×`:`${t.label}: Tiden er gået – stop`;
+    if(!s){ring=true;if(!t.rang){t.rang=true;if(!$('#cookDlg').open){document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#cookDlg').showModal()}}}
+  });
+  if(ring)beep();
+  const pill=$('#timerPill');pill.hidden=!timers.length||$('#cookDlg').open;
+  if(!pill.hidden)pill.textContent='⏱ '+clock(Math.min(...timers.map(left)));
+  if(!timers.length){clearInterval(tick);tick=null}
+}
+function startCooking(){
+  const own=state.codes['o-'+current.id]?.text,base=builtIn();
+  const list=own?own.split(/\n+/).map(s=>s.trim()).filter(Boolean):base?base[1]:[];
+  if(!list.length)return;
+  if(cookId!==current.id||list.join()!==steps.join()){at=0;cookId=current.id}
+  steps=list;$('#cookName').textContent=current.name;
+  const ing=!own&&base?base[0].split(/, (?![^(]*\))/):current.ing;
+  $('#cookIng').replaceChildren(...ing.map(t=>el('li',null,t)));$('#cookIng').hidden=true;$('#cookIngBtn').setAttribute('aria-expanded',false);
+  $('#recipeDlg').close();drawStep();$('#cookDlg').showModal();drawTimers();keepAwake();
+}
+$('#cookBtn').onclick=startCooking;
+$('#cookPrev').onclick=()=>{if(at){at--;drawStep()}};
+$('#cookNext').onclick=()=>{if(at<steps.length-1){at++;drawStep()}else{at=0;$('#cookDlg').close()}};
+$('#cookIngBtn').onclick=()=>{const u=$('#cookIng');u.hidden=!u.hidden;$('#cookIngBtn').setAttribute('aria-expanded',!u.hidden)};
+$('#cookDlg').addEventListener('close',()=>{drawTimers();keepAwake()});
+$('#timerPill').onclick=()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#cookDlg').showModal();drawTimers();keepAwake()};
+
 render();
 })();
