@@ -168,7 +168,7 @@ $('#editIng').onclick=()=>{
 $('#editMethod').onclick=()=>{
   const m=method()||{ing:[],steps:[]},key='o-'+current.id,apply=()=>{commit();drawMethod();showMethod(true)};
   openEditor('Ret opskrift',[
-    {title:'Mængder til 2 personer',values:m.ing,add:'Tilføj mængde',hint:'Fx 2 dl fløde'},
+    {title:'Mængder til 2 personer',values:m.ing,add:'Tilføj',hint:'Fx 2 dl fløde'},
     {title:'Sådan gør I',values:m.steps,add:'Tilføj trin',hint:'Beskriv trinnet',numbered:true}],
     !!builtIn()&&!!state.codes[key],
     ([ing,steps])=>{if(ing.length||steps.length)state.codes[key]={ing,steps};else delete state.codes[key];apply()},
