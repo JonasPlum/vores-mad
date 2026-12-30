@@ -321,6 +321,11 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 .addRow{margin-top:10px}
 .edFoot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .edFoot .btn{min-height:52px}
+.talkBtn{min-height:54px;width:100%;max-width:960px;font-size:18px}
+#talkText{width:100%;min-height:96px;font:inherit;font-size:19px;padding:12px}
+#talkList{list-style:none;padding:0;margin:10px 0 0}
+#talkList li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:18px;font-weight:600}
+#talkList small{font-weight:400;color:var(--mute)}
 </style>
 <link rel="stylesheet" href="themes.css">
 <script>try{const t=localStorage.getItem("voresmad-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -348,9 +353,10 @@ dialog h3{margin:20px 0 6px;font-size:18px}
       <svg class="glossy" viewBox="0 0 200 160" aria-hidden="true"><path d="M100 46Q64 22 12 34V146Q64 134 100 156Q136 134 188 146V34Q136 22 100 46Z" fill="#c9433a"/><path d="M100 40Q68 18 22 28V134Q68 124 100 146Z" fill="#fff"/><path d="M100 40Q132 18 178 28V134Q132 124 100 146Z" fill="#eef3f7"/><path d="M100 40V146" stroke="#b5c3cf" stroke-width="3"/><g stroke="#5c7386" stroke-width="6" fill="none" stroke-linecap="round"><path d="M46 50v22q0 11 13 11t13-11V50M59 50v66"/><path d="M141 84v32"/></g><ellipse cx="141" cy="66" rx="13" ry="18" fill="#5c7386"/><path d="M100 30C84 20 80 4 90 2q7-1 10 7q3-8 10-7c10 2 6 18-10 28Z" fill="#ffd24a" stroke="#fff" stroke-width="3"/></svg>
       <span class="txtcol"><span class="big">Retter</span><small id="bankText"></small></span></button>
   </div>
+  <button type="button" class="btn pri talkBtn">🎤 Sig, hvad I mangler</button>
   <p id="syncStatus" class="meta" aria-live="polite"></p>
   <button class="btn" id="themeBtn">Vælg tema</button>
-  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 31</span></div>
+  <div class="foot"><button class="link" id="backupBtn">Sikkerhedskopi</button><button class="link" id="syncBtn">Del mellem enheder</button><span>Version 32</span></div>
 </main>
 
 <main id="food" class="screen" hidden>
@@ -372,7 +378,8 @@ dialog h3{margin:20px 0 6px;font-size:18px}
 
 <main id="shop" class="screen" hidden>
   <header><button class="btn" data-go="home">‹ Menu</button><h1>Indkøbsliste</h1></header>
-  <div class="toolbar"><button class="btn pri" id="marketBtn">Start butikstilstand</button></div>
+  <div class="toolbar"><button type="button" class="btn pri talkBtn">🎤 Sig, hvad I mangler</button>
+    <button class="btn pri" id="marketBtn">Start butikstilstand</button></div>
   <div class="shop">
     <form class="addline" id="shopForm">
       <div><label for="sName">Vare</label><input id="sName" required autocomplete="off" placeholder="Hvad mangler vi?"></div>
@@ -444,6 +451,14 @@ dialog h3{margin:20px 0 6px;font-size:18px}
   <div id="marketList"></div>
 </main>
 
+<dialog id="talkDlg"><form method="dialog" id="talkForm">
+  <h2>Hvad mangler I?</h2>
+  <p class="meta">Tryk på mikrofonen på tastaturet, og sig fx "mælk, æg og to pakker kaffe". I kan også bare skrive.</p>
+  <textarea id="talkText" rows="3" aria-label="Det I mangler"></textarea>
+  <ul id="talkList" aria-live="polite"></ul>
+  <p class="meta" id="talkHelp" hidden>Delt forkert? Sæt komma mellem varerne i feltet.</p>
+  <div class="row"><button type="button" class="btn" data-close>Annuller</button><button class="btn pri" id="talkAdd" disabled>Tilføj</button></div>
+</form></dialog>
 <dialog id="editDlg">
   <h2 id="edTitle"></h2>
   <div id="edBody"></div>
@@ -785,6 +800,57 @@ function renderStaples(){
   $('#stapleList').replaceChildren(...list.map(n=>{const b=el('button',null,n+'  ×');b.type='button';b.setAttribute('aria-label','Fjern fast vare '+n);b.onclick=()=>{setStaple(n,false);commit();toast(n+' er ikke længere fast',()=>{setStaple(n,true);commit()})};return b}));
 }
 $('#stapleForm').onsubmit=e=>{e.preventDefault();const n=$('#stapleName').value.trim();if(!n)return;setStaple(n,true);$('#stapleName').value='';commit()};
+
+/* Tal til appen: telefonens diktering skriver teksten, vi deler den op i varer */
+const NUM={en:1,et:1,to:2,tre:3,fire:4,fem:5,seks:6,syv:7,otte:8,ni:9,ti:10,elleve:11,tolv:12};
+const PACK='pakker|pakke|poser|pose|dåser|dåse|styk|stk|flasker|flaske|bakker|bakke|kartoner|karton|liter|glas|ruller|rulle';
+const COMMON='mælk,æg,smør,ost,kaffe,te,brød,rugbrød,toastbrød,havregryn,yoghurt,skyr,fløde,juice,sodavand,øl,vin,vand,sukker,mel,salt,peber,olie,ris,pasta,kartofler,løg,hvidløg,gulerødder,tomater,agurk,salat,bananer,æbler,pærer,citron,kød,kylling,fisk,pålæg,leverpostej,skinke,ketchup,mayonnaise,remoulade,sennep,toiletpapir,køkkenrulle,opvasketabs,vaskepulver,shampoo,tandpasta,hakket oksekød,hakket svinekød,creme fraiche,rød peberfrugt,tomat ketchup'.split(',');
+function known(){
+  return new Set([...COMMON,...(window.RECIPES||[]).flatMap(r=>r[2].split(',')),...state.items.map(i=>i.name),...state.shop.map(i=>i.name),...Object.entries(state.codes).filter(([k])=>k.startsWith('f-')).map(([,v])=>v.name)].map(low));
+}
+/* Dikteringen glemmer tit kommaer: "mælk æg" deles kun, hvis hver del er en kendt vare */
+function unglue(text,names){
+  const w=text.split(' '),memo=new Map();
+  const cut=i=>{
+    if(i===w.length)return[];if(memo.has(i))return memo.get(i);let out=null;
+    for(let j=w.length;j>i&&!out;j--){const part=w.slice(i,j).join(' ');if(names.has(low(part))){const rest=cut(j);if(rest)out=[part,...rest]}}
+    memo.set(i,out);return out;
+  };
+  return names.has(low(text))?[text]:cut(0)||[text];
+}
+function parseTalk(text){
+  const names=known(),found=new Map();
+  let t=' '+text.toLowerCase().replace(/[.!?;\n]+/g,',').replace(/ komma /g,',').replace(/(\d),(\d)/g,'$1.$2')+' ';
+  t=t.replace(/(^|,)\s*(?:(?:og|så|øh|ja) )*(?:(?:vi|jeg) (?:mangler|skal (?:også )?(?:bruge|have|købe))|mangler (?:vi|jeg)|(?:skriv|tilføj|husk|køb)(?: lige)?(?: at købe)?)(?: også| lige)?(?= |,)/g,'$1')
+     .replace(/ (?:på|til) (?:indkøbs)?(?:listen|sedlen)(?= |,)/g,'');
+  /* et tal midt i sætningen starter en ny vare: "to mælk tre æg" */
+  t=t.replace(new RegExp(` (?=(?:${Object.keys(NUM).join('|')}|\\d+) )`,'g'),',');
+  t.split(/,| og | samt /).map(s=>s.replace(/\s+/g,' ').trim().replace(/^(?:og|samt|også) /,'').replace(/(?: (?:og|også|tak|samt))+$/,'')).filter(s=>s&&!['og','også','tak'].includes(s)).forEach(seg=>{
+    let count=1;
+    const m=seg.match(new RegExp(`^(${Object.keys(NUM).join('|')}|\\d+) (?:(?:${PACK}) )?(?!(?:g|gram|kg|kilo|dl|ml|cl) )(.+)$`));
+    if(m){const n=NUM[m[1]]||+m[1];if(n>=1&&n<=20){count=n;seg=m[2]}}
+    unglue(seg,names).forEach((name,i,all)=>{
+      const key=low(name),c=i===0?count:1;
+      if(found.has(key))found.get(key).count=Math.min(20,found.get(key).count+c);
+      else{const nice=name.replace(/(\d)\.(\d)/g,'$1,$2');found.set(key,{name:nice[0].toUpperCase()+nice.slice(1),count:c})}
+    });
+  });
+  return[...found.values()];
+}
+let talked=[];
+function drawTalk(){
+  const all=parseTalk($('#talkText').value);talked=all.filter(x=>!onList(x.name));
+  $('#talkList').replaceChildren(...all.map(x=>{const li=el('li');li.append(el('span',null,x.name),el('small',null,onList(x.name)?'står allerede på listen':x.count+' stk.'));return li}));
+  $('#talkHelp').hidden=!all.length;$('#talkAdd').disabled=!talked.length;$('#talkAdd').textContent=talked.length?`Tilføj ${talked.length} på listen`:'Tilføj';
+}
+$('#talkText').oninput=drawTalk;
+document.querySelectorAll('.talkBtn').forEach(b=>b.onclick=()=>{$('#talkText').value='';drawTalk();$('#talkDlg').showModal();$('#talkText').focus()});
+$('#talkForm').onsubmit=e=>{
+  drawTalk();if(!talked.length){e.preventDefault();return}
+  const added=talked.map(x=>{const old=state.items.find(i=>low(i.name)===low(x.name));return{id:uid(),name:x.name,store:old?.store||'',price:old?.price??null,count:x.count,got:false}});
+  state.shop.push(...added);commit();
+  toast(`${added.length} ${added.length===1?'vare':'varer'} skrevet på listen`,()=>{const ids=added.map(x=>x.id);state.shop=state.shop.filter(x=>!ids.includes(x.id));commit()});
+};
 
 /* Butikstilstand: store knapper, og skærmen holdes tændt */
 let wake=null;
